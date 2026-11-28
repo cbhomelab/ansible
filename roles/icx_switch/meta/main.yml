@@ -1,0 +1,7 @@
+---
+galaxy_info:
+  author: cbhomelab
+  description: Render the ICX 7150 core-sw FastIron config from the patch-panel layout.
+  license: MIT
+  min_ansible_version: "2.14"
+dependencies: []

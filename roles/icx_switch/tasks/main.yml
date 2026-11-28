@@ -1,0 +1,13 @@
+---
+- name: Build switch model from patch-panel layout (validates profiles/VLANs/ports)
+  ansible.builtin.set_fact:
+    icx_model: "{{ icx_switch_panels | icx_model(icx_switch_profiles, icx_switch_vlans, icx_switch_uplinks, icx_switch_stack) }}"
+  when: icx_switch_enabled
+
+- name: Render FastIron config
+  ansible.builtin.template:
+    src: core-sw.cfg.j2
+    dest: "{{ icx_switch_output }}"
+    mode: "0644"
+  when: icx_switch_enabled
+  tags: [render]

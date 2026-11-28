@@ -1,0 +1,81 @@
+---
+# core-sw (Brocade ICX 7150-48P) layout. PP1 (top panel) = odd switch ports, PP2 (bottom) = even.
+# Each panel entry: l=label, p=profile. Edit here, then: ansible-playbook playbooks/icx-switch.yml
+ansible_connection: local
+icx_switch_vlans:
+  1: {name: LAN}
+  2: {name: MGMT}
+  3: {name: IOT}
+  4: {name: EXT}
+  5: {name: CAM}
+  6: {name: GUEST}
+  7: {name: VPN}
+  8: {name: PRIV}
+
+icx_switch_profiles:
+  lan:    {native: 1}
+  spare:  {native: 1}
+  mgmt:   {native: 2}
+  iot:    {native: 3}
+  cam:    {native: 5}
+  wap:    {native: 1, tagged: [2, 3, 6]}
+  pc:     {native: 1, tagged: [2, 3, 5], poe: false}
+  trunk:  {native: 1, tagged: [2, 3, 4, 5, 6, 7, 8], poe: false}   # OPNsense LAN
+  pve:    {native: 2, tagged: [1, 3, 4, 5, 7, 8], poe: false}      # Proxmox: all VLANs except GUEST
+  uplink: {native: 2, tagged: [3, 4, 8], poe: false}
+  unused: {disabled: true}
+
+icx_switch_uplinks:
+  - {iface: "1/3/1", label: saturn-10G, profile: uplink}   # VERIFY on the real unit
+
+icx_switch_panels:
+  PP1:
+    - {l: "CB-GAMING", p: pc}
+    - {l: "laptop dock", p: lan}
+    - {l: "steamdeck dock", p: lan}
+    - {l: "SPARE", p: spare}
+    - {l: "Kelly PC", p: lan}
+    - {l: "Kelly Phone", p: lan}
+    - {l: "SPARE", p: spare}
+    - {l: "Dad simrig", p: lan}
+    - {l: "SPARE", p: spare}
+    - {l: "SPARE", p: spare}
+    - {l: "SPARE", p: spare}
+    - {l: "printer", p: mgmt}
+    - {l: "SPARE", p: spare}
+    - {l: "SPARE", p: spare}
+    - {l: "Office TV Roku", p: lan}
+    - {l: "SPARE", p: spare}
+    - {l: "kids-room", p: mgmt}
+    - {l: "ALLY-PC", p: lan}
+    - {l: "SPARE", p: spare}
+    - {l: "SPARE", p: spare}
+    - {l: "SPARE", p: spare}
+    - {l: "", p: unused}
+    - {l: "", p: unused}
+    - {l: "Lutron Hub", p: iot}
+  PP2:
+    - {l: "Office WAP", p: wap}
+    - {l: "LivingRm WAP", p: wap}
+    - {l: "DiningRm WAP", p: wap}
+    - {l: "Garage WAP", p: wap}
+    - {l: "Front Door Cam", p: cam}
+    - {l: "Garage Cam", p: cam}
+    - {l: "Front yard Cam", p: cam}
+    - {l: "FUTURE CAMERA", p: cam}
+    - {l: "Back Yard Cam", p: cam}
+    - {l: "FUTURE CAMERA", p: cam}
+    - {l: "FUTURE CAMERA", p: cam}
+    - {l: "FUTURE CAMERA", p: cam}
+    - {l: "", p: unused}
+    - {l: "", p: unused}
+    - {l: "", p: unused}
+    - {l: "", p: unused}
+    - {l: "Jupiter", p: pve}
+    - {l: "Saturn RJ-45", p: mgmt}
+    - {l: "Neptune 1", p: pve}
+    - {l: "Neptune 2", p: unused}
+    - {l: "Neptune 3 (OPN LAN)", p: trunk}
+    - {l: "Neptune 4 (OPN WAN, direct to Modem 1)", p: unused}
+    - {l: "Modem 1 (direct to Neptune 4)", p: unused}
+    - {l: "Modem 2 (spare)", p: unused}

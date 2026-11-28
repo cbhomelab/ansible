@@ -1,0 +1,13 @@
+---
+# icx_switch: renders the Brocade/Ruckus ICX (FastIron) config for core-sw
+# from the patch-panel layout. Data lives in inventory/host_vars/core-sw.yml.
+icx_switch_enabled: true
+icx_switch_output: "{{ playbook_dir }}/../files/core-sw/{{ inventory_hostname }}.cfg"
+icx_switch_stack: "1/1"
+icx_switch_stp_mode: "802-1w"
+icx_switch_default_vlan_id: 1000
+icx_switch_mgmt_vlan: 2
+icx_switch_mgmt_ip: "10.20.0.15"
+icx_switch_mgmt_mask: "255.255.255.0"
+icx_switch_gateway: "10.20.0.1"
+icx_switch_dns: "10.20.0.1"

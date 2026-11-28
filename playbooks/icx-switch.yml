@@ -1,0 +1,8 @@
+---
+# Renders files/core-sw/core-sw.cfg from the patch-panel layout (no switch contact).
+- name: Render ICX core-sw config
+  hosts: switches
+  connection: local
+  gather_facts: false
+  roles:
+    - icx_switch
