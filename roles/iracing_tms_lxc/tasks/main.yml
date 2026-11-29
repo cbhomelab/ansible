@@ -85,6 +85,31 @@
   loop: "{{ itl_env_overrides | dict2items }}"
   notify: Restart iracing-team-manager
 
+- name: Windows agent exe (served by /api/mumble/agent.zip)
+  when: itl_agent_exe
+  block:
+    - name: Fetch the release asset on the controller
+      ansible.builtin.command:
+        cmd: gh release download {{ itl_agent_release_tag }} -R {{ itl_repo }} -p iTMS-Agent.exe -D /tmp/itms-agent-{{ itl_agent_release_tag }} --clobber
+        creates: /tmp/itms-agent-{{ itl_agent_release_tag }}/iTMS-Agent.exe
+      delegate_to: localhost
+      become: false
+
+    - ansible.builtin.file: {path: "{{ itl_install_dir }}/data/agent", state: directory, owner: itm, group: itm-dev, mode: "0755"}
+
+    - ansible.builtin.copy:
+        src: /tmp/itms-agent-{{ itl_agent_release_tag }}/iTMS-Agent.exe
+        dest: "{{ itl_install_dir }}/data/agent/iTMS-Agent.exe"
+        owner: itm
+        group: itm-dev
+        mode: "0644"
+
+    - ansible.builtin.lineinfile:
+        path: "{{ itl_install_dir }}/.env"
+        regexp: "^PUBLIC_URL="
+        line: "PUBLIC_URL='{{ itl_public_url }}'"
+      notify: Restart iracing-team-manager
+
 - name: Mumble server credentials match the app
   when: itl_mumble
   block:

@@ -8,6 +8,8 @@
   hosts: lxc130-iracing-dev
   become: true
   vars:
+    itl_agent_exe: true
+    itl_public_url: https://teams-dev.fast-racing.org
     itl_env_overrides:
       DISCORD_BOT_ENABLED: "true"
       SCHEDULER_ENABLED: "true"
