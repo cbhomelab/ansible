@@ -163,6 +163,20 @@
       no_log: true
       notify: Restart mumble-server
 
+    # Phones open several connections per attempt and drivers can share a home IP; stock autoban (10 tries / 2 min,
+    # 5 min ban) locked drivers out while they enrolled extra devices.
+    - ansible.builtin.lineinfile:
+        path: /etc/mumble/mumble-server.ini
+        regexp: "^;?{{ item.k }}="
+        line: "{{ item.k }}={{ item.v }}"
+      loop:
+        - {k: autobanAttempts, v: 30}
+        - {k: autobanTimeframe, v: 120}
+        - {k: autobanTime, v: 60}
+        - {k: autobanSuccessfulConnections, v: "false"}
+      loop_control: {label: "{{ item.k }}"}
+      notify: Restart mumble-server
+
 - name: Flush handlers
   ansible.builtin.meta: flush_handlers
 
