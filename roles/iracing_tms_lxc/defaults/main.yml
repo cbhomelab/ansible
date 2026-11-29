@@ -16,3 +16,10 @@ itl_vault_install: [ADMIN_PASSWORD]  # needed by the first install
 itl_vault_env: [SECRET_KEY, DISCORD_BOT_TOKEN, GITHUB_ISSUES_TOKEN, DISCORD_CLIENT_ID, DISCORD_CLIENT_SECRET, DISCORD_GUILD_ID, DISCORD_ADMIN_ROLE_ID, GARAGE61_TOKEN]
 itl_vault_mumble: [MUMBLE_ICE_SECRET, MUMBLE_SERVER_PASSWORD]
 itl_env_overrides: {}               # plain KEY: value pairs written to the .env (e.g. DISCORD_BOT_ENABLED: "true")
+# One-click Windows agent: the exe the app serves inside each driver's personal zip. Built by the app repo's agent-exe
+# workflow (or by hand) and published as a release asset; fetched on the controller with `gh`, then copied to the guest.
+itl_agent_exe: false
+itl_agent_release_tag: "agent-{{ itl_branch }}"
+# Read-only GitHub deploy key so the guest's checkout can `git fetch` the private repo (dev only; prod ships no git).
+itl_deploy_key: false
+itl_deploy_key_path: /etc/iracing-tms-deploy/deploy_key
