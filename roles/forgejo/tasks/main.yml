@@ -53,6 +53,7 @@
     content: |
       #!/bin/bash
       set -euo pipefail
+      export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin  # cron's PATH lacks /usr/sbin (runuser)
       d={{ forgejo_backup_dir }}; mkdir -p "$d"; chmod 700 "$d"
       f="$d/forgejo-$(date +%Y%m%dT%H%M%S).zip"
       cd {{ forgejo_home }}
