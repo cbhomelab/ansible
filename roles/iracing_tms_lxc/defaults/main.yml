@@ -20,3 +20,6 @@ itl_env_overrides: {}               # plain KEY: value pairs written to the .env
 # workflow (or by hand) and published as a release asset; fetched on the controller with `gh`, then copied to the guest.
 itl_agent_exe: false
 itl_agent_release_tag: "agent-{{ itl_branch }}"
+# Read-only GitHub deploy key so the guest's checkout can `git fetch` the private repo (dev only; prod ships no git).
+itl_deploy_key: false
+itl_deploy_key_path: /etc/iracing-tms-deploy/deploy_key

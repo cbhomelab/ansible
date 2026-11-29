@@ -31,7 +31,7 @@ scrape_configs:
     syslog:
       listen_address: 0.0.0.0:1514
       listen_protocol: tcp
-      idle_timeout: 60s
+      idle_timeout: 24h
       label_structured_data: true
       labels:
         job: syslog

@@ -85,6 +85,46 @@
   loop: "{{ itl_env_overrides | dict2items }}"
   notify: Restart iracing-team-manager
 
+- name: Git access for the checkout (read-only deploy key)
+  when: itl_deploy_key
+  block:
+    - ansible.builtin.file: {path: "{{ itl_deploy_key_path | dirname }}", state: directory, owner: itm, group: itm, mode: "0700"}
+
+    - name: Key pair (generated once, never overwritten)
+      ansible.builtin.command:
+        cmd: ssh-keygen -q -t ed25519 -N "" -C "{{ inventory_hostname }}-deploy" -f {{ itl_deploy_key_path }}
+        creates: "{{ itl_deploy_key_path }}"
+
+    - ansible.builtin.file: {path: "{{ item }}", owner: itm, group: itm, mode: "0600"}
+      loop: ["{{ itl_deploy_key_path }}", "{{ itl_deploy_key_path }}.pub"]
+
+    - ansible.builtin.slurp: {src: "{{ itl_deploy_key_path }}.pub"}
+      register: itl_deploy_pub
+
+    - name: Registered on the repo as read-only (run on the controller with gh)
+      ansible.builtin.shell: |
+        set -e
+        key='{{ (itl_deploy_pub.content | b64decode).split()[:2] | join(" ") }}'
+        if gh repo deploy-key list -R {{ itl_repo }} --json key -q '.[].key' | grep -qxF "$key"; then echo present; exit 0; fi
+        echo "$key {{ inventory_hostname }}-deploy" > /tmp/itl-deploy.pub
+        gh repo deploy-key add /tmp/itl-deploy.pub -R {{ itl_repo }} -t "{{ inventory_hostname }} (read-only)"
+        rm -f /tmp/itl-deploy.pub; echo added
+      delegate_to: localhost
+      become: false
+      register: itl_deploy_reg
+      changed_when: "'added' in itl_deploy_reg.stdout"
+
+    - name: Checkout fetches over SSH with that key
+      community.general.git_config:
+        scope: file
+        file: "{{ itl_install_dir }}/.git/config"
+        name: "{{ item.k }}"
+        value: "{{ item.v }}"
+      loop:
+        - {k: core.sshCommand, v: "ssh -i {{ itl_deploy_key_path }} -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new -o UserKnownHostsFile=/etc/iracing-tms-deploy/known_hosts"}
+        - {k: remote.origin.url, v: "git@github.com:{{ itl_repo }}.git"}
+      loop_control: {label: "{{ item.k }}"}
+
 - name: Windows agent exe (served by /api/mumble/agent.zip)
   when: itl_agent_exe
   block:

@@ -33,7 +33,7 @@ backup_borg_archives:
       - "*.log"
   - name: homelab
     paths: [/opt/docker-compose, /srv/remotemount/homeassistant]
-    excludes: ["*/.git", "*/home-assistant.log*", "*/home-assistant_v2.db*", "*/__pycache__"]
+    excludes: ["*/.git", "*/home-assistant.log*", "*/home-assistant_v2.db*", "*/__pycache__", "*.db-shm", "*.db-wal"]
 
 # Proxmox host config (runs on neptune, writes a small tar to the NFS storage).
 backup_pve_config_enabled: false
