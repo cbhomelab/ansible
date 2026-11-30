@@ -12,3 +12,6 @@
       ansible.builtin.include_role:
         name: compose_stacks
         tasks_from: update.yml
+
+# Keep the tb-simrig Windows Tdarr node in step with the (possibly bumped) server container.
+- import_playbook: tdarr-windows-node.yml

@@ -1,0 +1,47 @@
+---
+# Keep the Tdarr node on tb-simrig (Windows, 10.10.0.99) at the same version as the Tdarr server container on saturn.
+#   ansible-playbook playbooks/tdarr-windows-node.yml
+# Imported at the end of compose.yml / compose-update.yml so a server bump upgrades the node too.
+# Windows is not in the inventory; this talks to it over ssh (default shell cmd). If the PC is off, it warns and carries on.
+- name: Sync Tdarr Windows node to the server version
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  vars:
+    tdarr_server_status_url: "http://10.20.0.49:8265/api/v2/status"
+    tdarr_win_host: "Administrator@10.10.0.99"
+    tdarr_win_ssh: "ssh -o BatchMode=yes -o ConnectTimeout=8 -o StrictHostKeyChecking=accept-new"
+  tasks:
+    - name: Read Tdarr server version
+      ansible.builtin.uri:
+        url: "{{ tdarr_server_status_url }}"
+        return_content: true
+      register: tdarr_status
+      retries: 6
+      delay: 10
+      until: tdarr_status.status == 200
+
+    - name: Set target version
+      ansible.builtin.set_fact:
+        tdarr_target_version: "{{ tdarr_status.json.version }}"
+
+    - name: Copy updater to the node
+      ansible.builtin.command: >-
+        scp -o BatchMode=yes -o ConnectTimeout=8 {{ playbook_dir }}/../files/tdarr/windows-node/update-node.ps1
+        {{ tdarr_win_host }}:C:/tdarr_temp/update-node.ps1
+      register: tdarr_scp
+      failed_when: false
+      changed_when: false
+
+    - name: Run updater (no-op if already on {{ tdarr_target_version }})
+      ansible.builtin.command: >-
+        {{ tdarr_win_ssh }} {{ tdarr_win_host }}
+        powershell -ExecutionPolicy Bypass -File C:/tdarr_temp/update-node.ps1 -Version {{ tdarr_target_version }}
+      register: tdarr_upd
+      when: tdarr_scp.rc == 0
+      changed_when: "'UPDATED' in tdarr_upd.stdout"
+
+    - name: Warn when the node was unreachable
+      ansible.builtin.debug:
+        msg: "tb-simrig unreachable; Tdarr node NOT synced to {{ tdarr_target_version }}. Re-run playbooks/tdarr-windows-node.yml when it is on."
+      when: tdarr_scp.rc != 0

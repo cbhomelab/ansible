@@ -10,3 +10,5 @@ Manual setup (not yet automated; ansible has no Windows inventory). Secrets are 
 - Server-side worker limits (per node ID): transcodegpu=1, everything else 0.
 - Manual stop (watcher will restart it within ~10s unless you also `schtasks /End /TN tdarr-watch`): kill `Tdarr_Node*` and `ffmpeg` (`taskkill /f /im ffmpeg.exe`). Resume with `schtasks /Run /TN tdarr-watch`.
 - Pilot (V for Vendetta 4 min clip, 1080p h264): hevc_nvenc p6 -qp 20 -> 20% of source size, SSIM 0.9866 (QSV pilot was 0.986). `-cq 20` would give 53% / 0.990. Flow plugin picks NVENC automatically with `-qp`.
+
+- Version sync: `playbooks/tdarr-windows-node.yml` (imported by compose.yml and compose-update.yml) reads the server version from http://10.20.0.49:8265/api/v2/status and runs `update-node.ps1` on the node over ssh (keeps run-tdarr-node.cmd + tdarr-watch.ps1, marker `C:\Tdarr_Node\.version`). Skips with a warning if the PC is off; re-run the playbook later.
