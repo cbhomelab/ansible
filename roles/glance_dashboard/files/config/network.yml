@@ -91,7 +91,6 @@
               bazarr: ${BAZARR_ICON}
               sabnzbd: ${SABNZBD_ICON}
               torrent: ${QBITTORRENT_ICON}
-              crafty: ${CRAFTY_ICON}
               minecraft: ${MINECRAFT_ICON}
             template: |
               <style>

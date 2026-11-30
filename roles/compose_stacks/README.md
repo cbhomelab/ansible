@@ -10,8 +10,7 @@ What it does today:
   `docker compose config -q` (read-only), compares defined vs running projects, and reports git state of the repo.
 - Only projects listed in `compose_stacks_projects` (opt-in, with per-project pull/state) are changed, and never
   those in `compose_stacks_protected` (default `00-networks`, `00-ddns`) or ones that fail validation.
-- Known state (2026-11-14): 33 defined, 31 running; `20-auto-m4b` (indentation bug fixed, not started) and
-  `40-crafty` (abandoned, left alone) are the two not running.
+- Known state (2026-11-14): 33 defined, 31 running; `20-auto-m4b` (indentation bug fixed, not started) was the one not running. `40-crafty` and `20-youtarr` were removed 2026-11-29.
 
 
 Manages the ~29-project docker-compose media/automation stack on
