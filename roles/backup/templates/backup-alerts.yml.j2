@@ -41,6 +41,16 @@ groups:
         for: 30m
         labels: {severity: warning}
         annotations: {summary: "saturn root filesystem has under 10% free"}
+      - alert: MergerfsPoolLow
+        expr: node_filesystem_avail_bytes{host="saturn",fstype="fuse.mergerfs",mountpoint=~"/srv/mergerfs/.*"} / node_filesystem_size_bytes{host="saturn",fstype="fuse.mergerfs",mountpoint=~"/srv/mergerfs/.*"} < 0.10
+        for: 1h
+        labels: {severity: warning}
+        annotations: {summary: "saturn pool {{ '{{' }} $labels.mountpoint {{ '}}' }} has under 10% free; plan another data disk"}
+      - alert: MergerfsPoolCritical
+        expr: node_filesystem_avail_bytes{host="saturn",fstype="fuse.mergerfs",mountpoint=~"/srv/mergerfs/.*"} / node_filesystem_size_bytes{host="saturn",fstype="fuse.mergerfs",mountpoint=~"/srv/mergerfs/.*"} < 0.05
+        for: 30m
+        labels: {severity: critical}
+        annotations: {summary: "saturn pool {{ '{{' }} $labels.mountpoint {{ '}}' }} has under 5% free"}
       - alert: GuestBackupStale
         expr: time() - homelab_backup_last_success_timestamp_seconds{kind="guest"} > 2 * 86400
         for: 15m

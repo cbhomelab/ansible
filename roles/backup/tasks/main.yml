@@ -101,6 +101,9 @@
     - name: Reload prometheus config if only rules/config changed
       ansible.builtin.uri: {url: "http://10.20.0.2:9090/-/reload", method: POST}
       when: (backup_rules.changed or backup_promcfg.changed) and not backup_compose.changed
+    - name: Restart prometheus when the rules file was replaced (template swaps the inode; reload reads the stale bind mount)
+      ansible.builtin.command: docker restart prometheus
+      when: backup_rules.changed and not backup_compose.changed
 
 - name: backup — Alertmanager (Mattermost)
   when: backup_alertmanager_enabled | default(false)
