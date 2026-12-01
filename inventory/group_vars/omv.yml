@@ -52,6 +52,7 @@ compose_stacks_projects:
   - {name: 20-radarr, state: started}
   - {name: 20-recyclarr, state: started}
   - {name: 20-lidarr, state: started}
+  - {name: 20-authentik, state: started}
   - {name: 20-bazarr, state: started}
   - {name: 40-dispatcharr, state: started}   # gluetun_dispatcharr (US) + dispatcharr; xml_proxy/epgo/tunarr outside the VPN
   - {name: 20-vpn-la, state: started}

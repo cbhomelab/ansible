@@ -13,6 +13,7 @@ system_baseline_tailscale_enabled: true
 # --- pihole role: CNAMEs -> intranet (captured from live v6 config) ---
 pihole_cname_names:
   - aurral.cbhomelab.net
+  - auth.cbhomelab.net
   - bookmarks.cbhomelab.net
   - discover-music.cbhomelab.net
   - files.cbhomelab.net
