@@ -1,0 +1,8 @@
+---
+# Forgejo Actions runner on lxc132 (jupiter). Needs Actions enabled on Forgejo first (playbooks/forgejo.yml).
+- name: Forgejo runner
+  hosts: lxc132-forgejo-runner
+  become: true
+  roles:
+    - access_control
+    - forgejo_runner

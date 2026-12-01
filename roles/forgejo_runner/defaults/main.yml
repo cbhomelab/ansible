@@ -1,0 +1,16 @@
+---
+# Forgejo Actions runner (lxc132 on jupiter): Docker-backed jobs for the git server on lxc110.
+forgejo_runner_version: "13.3.0"
+forgejo_runner_sha256: "29c95bf65db9444abdd08851c46c26fd81fc6849033d2b055cadcedb1014c5de"   # forgejo-runner-<ver>-linux-amd64
+forgejo_runner_bin: /usr/local/bin/forgejo-runner
+forgejo_runner_user: runner
+forgejo_runner_home: /var/lib/forgejo-runner
+forgejo_runner_instance: http://10.20.0.50:3000   # direct, avoids the NPM hop for registration/polling
+forgejo_runner_name: lxc132-runner
+forgejo_runner_capacity: 2
+# ubuntu-latest etc. map to a prebuilt image that carries node + the tools GitHub-style actions expect
+forgejo_runner_image: docker.io/catthehacker/ubuntu:act-24.04
+forgejo_runner_labels:
+  - "ubuntu-latest:docker://{{ forgejo_runner_image }}"
+  - "ubuntu-24.04:docker://{{ forgejo_runner_image }}"
+  - "docker:docker://{{ forgejo_runner_image }}"

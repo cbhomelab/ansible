@@ -1,0 +1,65 @@
+---
+- name: Packages (Docker from Debian)
+  ansible.builtin.apt: {name: [docker.io, ca-certificates, curl, git], state: present, update_cache: true, cache_valid_time: 3600}
+
+- name: Docker running
+  ansible.builtin.systemd: {name: docker, enabled: true, state: started}
+
+- name: Service user (docker group)
+  ansible.builtin.user: {name: "{{ forgejo_runner_user }}", system: true, shell: /bin/bash, home: "{{ forgejo_runner_home }}", create_home: true, groups: docker, append: true}
+
+- name: Current binary version
+  ansible.builtin.command: "{{ forgejo_runner_bin }} --version"
+  register: _runner_ver
+  changed_when: false
+  failed_when: false
+
+- name: Install pinned binary (checksum verified)
+  ansible.builtin.get_url:
+    url: "https://code.forgejo.org/forgejo/runner/releases/download/v{{ forgejo_runner_version }}/forgejo-runner-{{ forgejo_runner_version }}-linux-amd64"
+    dest: "{{ forgejo_runner_bin }}"
+    checksum: "sha256:{{ forgejo_runner_sha256 }}"
+    mode: "0755"
+  when: forgejo_runner_version not in (_runner_ver.stdout | default(''))
+  notify: Restart forgejo-runner
+
+- name: Runner config
+  ansible.builtin.template: {src: config.yml.j2, dest: "{{ forgejo_runner_home }}/config.yml", owner: "{{ forgejo_runner_user }}", mode: "0640"}
+  notify: Restart forgejo-runner
+
+- name: Already registered?
+  ansible.builtin.stat: {path: "{{ forgejo_runner_home }}/.runner"}
+  register: _runner_reg
+
+- name: Registration token (generated on the Forgejo guest, never stored)
+  ansible.builtin.command: >-
+    runuser -u git -- env FORGEJO_WORK_DIR=/var/lib/forgejo /usr/local/bin/forgejo
+    forgejo-cli actions generate-runner-token -c /etc/forgejo/app.ini
+  delegate_to: lxc110-forgejo
+  register: _runner_token
+  changed_when: false
+  no_log: true
+  when: not _runner_reg.stat.exists
+
+- name: Register runner
+  ansible.builtin.command: >-
+    {{ forgejo_runner_bin }} register --no-interactive
+    --instance {{ forgejo_runner_instance }}
+    --token {{ _runner_token.stdout | trim }}
+    --name {{ forgejo_runner_name }}
+    --labels {{ forgejo_runner_labels | join(',') }}
+  args: {chdir: "{{ forgejo_runner_home }}"}
+  become_user: "{{ forgejo_runner_user }}"
+  no_log: true
+  when: not _runner_reg.stat.exists
+  notify: Restart forgejo-runner
+
+- name: systemd unit
+  ansible.builtin.template: {src: forgejo-runner.service.j2, dest: /etc/systemd/system/forgejo-runner.service, mode: "0644"}
+  notify: Restart forgejo-runner
+
+- name: Enabled and running
+  ansible.builtin.systemd: {name: forgejo-runner, enabled: true, state: started, daemon_reload: true}
+
+- name: Prune unused Docker data weekly
+  ansible.builtin.cron: {name: docker-prune, weekday: "0", hour: "4", minute: "30", job: "docker system prune -af --filter until=168h >/dev/null 2>&1"}

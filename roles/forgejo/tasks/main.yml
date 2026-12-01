@@ -67,6 +67,16 @@
       if [ -n "$tf" ] && [ -d "$tf" ]; then printf '# TYPE homelab_backup_last_success_timestamp_seconds gauge\nhomelab_backup_last_success_timestamp_seconds{kind="guest",target="%s"} %s\n' "forgejo" "$(date +%s)" > "$tf/guest_backup_forgejo.prom.tmp" && mv "$tf/guest_backup_forgejo.prom.tmp" "$tf/guest_backup_forgejo.prom"; fi
       echo "$f"
 
+- name: Actions enabled (uses- refs resolve to github.com)
+  community.general.ini_file:
+    path: /etc/forgejo/app.ini
+    section: actions
+    option: "{{ item.k }}"
+    value: "{{ item.v }}"
+    no_extra_spaces: false
+  loop: [{k: ENABLED, v: "true"}, {k: DEFAULT_ACTIONS_URL, v: github}]
+  notify: Restart forgejo
+
 - name: OIDC client settings in app.ini (existing accounts auto-link by username)
   ansible.builtin.blockinfile:
     path: /etc/forgejo/app.ini

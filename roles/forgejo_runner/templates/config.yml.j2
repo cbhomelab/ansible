@@ -1,0 +1,19 @@
+# Managed by Ansible (roles/forgejo_runner)
+log:
+  level: info
+runner:
+  file: {{ forgejo_runner_home }}/.runner
+  capacity: {{ forgejo_runner_capacity }}
+  timeout: 3h
+  fetch_timeout: 5s
+  fetch_interval: 2s
+cache:
+  enabled: true
+container:
+  network: ""
+  privileged: false
+  valid_volumes: []
+  docker_host: "-"
+  force_pull: false
+host:
+  workdir_parent:
