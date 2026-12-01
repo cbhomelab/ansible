@@ -26,6 +26,7 @@
   become: true
   vars:
     itl_branch: main
+    itl_deploy_key: true            # fetch from Forgejo over SSH with a read-only deploy key
     itl_installer_ref: dev          # installer is branch-independent; main has no native-LXC installer yet
     itl_app_env: production
     itl_vault_prefix: itms-prod
