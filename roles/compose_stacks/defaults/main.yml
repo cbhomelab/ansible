@@ -32,3 +32,12 @@ compose_update_min_free_gb: 20
 # Controller-side checkout of cbhomelab/docker-compose; reference for env_heal.yml (restores per-project
 # .env files that OMV reset to an empty header-only stub). `git -C <dir> pull` before running.
 compose_stacks_repo_dir: "{{ lookup('ansible.builtin.env', 'HOME') }}/docker-compose"
+
+# Docker daemon log rotation (written to /etc/docker/daemon.json, no restart).
+compose_stacks_docker_log_rotation: true
+compose_stacks_docker_daemon_config:
+  data-root: /var/lib/docker
+  log-driver: json-file
+  log-opts:
+    max-size: 10m
+    max-file: "3"

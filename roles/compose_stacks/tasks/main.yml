@@ -1,4 +1,19 @@
 ---
+- name: Docker daemon log rotation (daemon.json only; NO restart)
+  # saturn root fs filled up from unbounded json-file logs (docktail 2.3G,
+  # tailscale 1.7G). daemon.json is read at daemon start, so this takes effect
+  # at the next planned docker restart/reboot; and per-container only once the
+  # container is recreated. Deliberately not restarting dockerd here: it would
+  # bounce all ~80 containers.
+  ansible.builtin.copy:
+    dest: /etc/docker/daemon.json
+    owner: root
+    group: root
+    mode: "0644"
+    content: "{{ compose_stacks_docker_daemon_config | to_nice_json }}\n"
+  when: compose_stacks_enabled and compose_stacks_docker_log_rotation
+  tags: [docker_logging]
+
 - name: compose_stacks
   when: compose_stacks_enabled
   vars:
