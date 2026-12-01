@@ -1,0 +1,27 @@
+---
+- name: Authentik name pinned in /etc/hosts
+  ansible.builtin.lineinfile:
+    path: /etc/hosts
+    line: "{{ pve_oidc_hosts_ip }} {{ pve_oidc_hosts_name }}"
+    regexp: '\s{{ pve_oidc_hosts_name | regex_escape }}$'
+
+# username-claim is fixed after creation and must be `username` (Authentik's
+# preferred_username/email would map to the wrong PVE userid).
+- name: OpenID realm, SSO user and Administrator ACL present
+  ansible.builtin.shell: |
+    set -e
+    CH=0
+    pveum realm list --output-format json | grep -q '"realm":"{{ pve_oidc_realm }}"' || {
+      pveum realm add {{ pve_oidc_realm }} --type openid --issuer-url {{ pve_oidc_issuer }} \
+        --client-id "$CID" --client-key "$CSEC" --username-claim username --autocreate 1 --default 0 --comment 'Authentik SSO'
+      CH=1; }
+    pveum user list --output-format json | grep -q '"userid":"{{ pve_oidc_user }}"' || {
+      pveum user add {{ pve_oidc_user }} --email {{ pve_oidc_email }} --firstname Christian --lastname Bishop; CH=1; }
+    pveum acl list --output-format json | grep -q '"roleid":"Administrator".*"ugid":"{{ pve_oidc_user }}"' || \
+    pveum acl list --output-format json | grep -q '"ugid":"{{ pve_oidc_user }}".*"roleid":"Administrator"' || {
+      pveum acl modify / --users {{ pve_oidc_user }} --roles Administrator; CH=1; }
+    [ "$CH" = 1 ] && echo CHANGED || true
+  environment: {CID: "{{ pve_oidc_client_id }}", CSEC: "{{ pve_oidc_client_secret }}"}
+  no_log: true
+  register: pve_oidc_out
+  changed_when: "'CHANGED' in pve_oidc_out.stdout"

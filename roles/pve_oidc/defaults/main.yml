@@ -1,0 +1,12 @@
+---
+# Authentik OpenID realm on a Proxmox node. Client id/secret live in the Bitwarden
+# item "proxmox-oidc (authentik)" (login username = client id, password = secret).
+pve_oidc_realm: authentik
+pve_oidc_issuer: https://auth.cbhomelab.net/application/o/proxmox/
+pve_oidc_client_id: "{{ lookup('community.general.bitwarden', 'proxmox-oidc (authentik)', field='username')[0] }}"
+pve_oidc_client_secret: "{{ lookup('community.general.bitwarden', 'proxmox-oidc (authentik)', field='password')[0] }}"
+pve_oidc_user: christian@authentik
+pve_oidc_email: christian@cbhomelab.net
+# Pin auth.cbhomelab.net to NPM so the node can reach Authentik while Pi-hole/DNS is down.
+pve_oidc_hosts_ip: 10.20.0.4
+pve_oidc_hosts_name: auth.cbhomelab.net

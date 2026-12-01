@@ -1,0 +1,7 @@
+---
+# Authentik OIDC login for the neptune Proxmox UI (root@pam and the hermes token are untouched).
+- name: Proxmox OIDC realm (neptune)
+  hosts: neptune
+  become: true
+  roles:
+    - pve_oidc
