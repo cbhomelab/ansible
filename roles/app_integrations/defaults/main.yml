@@ -46,6 +46,8 @@ ai_authentik_providers:
      redirects: [{matching_mode: strict, url: "https://linkwarden.cbhomelab.net/api/v1/auth/callback/authentik"}]}
   - {name: Cleanuparr, slug: cleanuparr, bw: "{{ ai_cleanuparr_oidc_item }}", sub_mode: user_username, launch: "{{ ai_cleanuparr_public_url }}",
      redirects: [{matching_mode: strict, url: "{{ ai_cleanuparr_public_url }}/api/auth/oidc/callback"}, {matching_mode: strict, url: "{{ ai_cleanuparr_public_url }}/api/account/oidc/link/callback"}]}
+  - {name: Forgejo, slug: forgejo, bw: "forgejo-oidc (authentik)", sub_mode: user_username, launch: "https://forgejo.cbhomelab.net",
+     redirects: [{matching_mode: strict, url: "https://forgejo.cbhomelab.net/user/oauth2/authentik/callback"}]}
   - {name: RomM, slug: romm, bw: "romm-oidc (authentik)", sub_mode: user_email, verified_email: true, launch: "{{ ai_romm_public_url }}",
      redirects: [{matching_mode: strict, url: "{{ ai_romm_public_url }}/api/oauth/openid"}]}
   - {name: Radarr, slug: radarr, bw: "radarr-oidc (authentik)", sub_mode: user_username, launch: "https://movies.cbhomelab.net",

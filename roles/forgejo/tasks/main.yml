@@ -67,6 +67,32 @@
       if [ -n "$tf" ] && [ -d "$tf" ]; then printf '# TYPE homelab_backup_last_success_timestamp_seconds gauge\nhomelab_backup_last_success_timestamp_seconds{kind="guest",target="%s"} %s\n' "forgejo" "$(date +%s)" > "$tf/guest_backup_forgejo.prom.tmp" && mv "$tf/guest_backup_forgejo.prom.tmp" "$tf/guest_backup_forgejo.prom"; fi
       echo "$f"
 
+- name: OIDC client settings in app.ini (existing accounts auto-link by username)
+  ansible.builtin.blockinfile:
+    path: /etc/forgejo/app.ini
+    marker: "; {mark} ANSIBLE oauth2_client"
+    block: |
+      [oauth2_client]
+      ENABLE_AUTO_REGISTRATION = false
+      ACCOUNT_LINKING = auto
+      USERNAME = preferred_username
+      OPENID_CONNECT_SCOPES = openid profile email
+  notify: Restart forgejo
+
+- name: Flush handlers before the auth source
+  ansible.builtin.meta: flush_handlers
+
+- name: Authentik auth source (client id/secret from Bitwarden)
+  ansible.builtin.shell: |
+    set -e
+    F="sudo -u {{ forgejo_user }} env FORGEJO_WORK_DIR={{ forgejo_home }} {{ forgejo_bin }} admin auth -c /etc/forgejo/app.ini"
+    ID=$($F list | awk '$2=="authentik"{print $1}')
+    ARGS="--name authentik --provider openidConnect --key '{{ lookup('community.general.bitwarden', 'forgejo-oidc (authentik)', field='username')[0] }}' --secret '{{ lookup('community.general.bitwarden', 'forgejo-oidc (authentik)', field='password')[0] }}' --auto-discover-url https://auth.cbhomelab.net/application/o/forgejo/.well-known/openid-configuration --scopes 'openid profile email'"
+    if [ -z "$ID" ]; then eval $F add-oauth $ARGS; echo CHANGED; fi
+  register: fj_auth
+  changed_when: "'CHANGED' in fj_auth.stdout"
+  no_log: true
+
 - name: Nightly backup
   ansible.builtin.cron:
     name: forgejo-backup
