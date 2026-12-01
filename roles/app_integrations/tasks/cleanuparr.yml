@@ -61,3 +61,22 @@
   when: item.json.instances | selectattr('url', 'search', '//' ~ item.item.app ~ ':') | list | length == 0
   changed_when: true
   no_log: true
+
+- name: "Cleanuparr: general settings"
+  ansible.builtin.uri:
+    url: "{{ ai_cleanuparr_url }}/api/configuration/general"
+    headers: {Authorization: "Bearer {{ ai_cu_2fa.json.accessToken }}"}
+  register: ai_cu_general
+  check_mode: false
+  no_log: true
+
+- name: "Cleanuparr: skip its own login behind Authentik forward auth"
+  ansible.builtin.uri:
+    url: "{{ ai_cleanuparr_url }}/api/configuration/general"
+    method: PUT
+    headers: {Authorization: "Bearer {{ ai_cu_2fa.json.accessToken }}"}
+    body_format: json
+    body: "{{ ai_cu_general.json | combine({'auth': ai_cleanuparr_auth}) }}"
+  when: ai_cu_general.json.auth != ai_cleanuparr_auth
+  changed_when: true
+  no_log: true
