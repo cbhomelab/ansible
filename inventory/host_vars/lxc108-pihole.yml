@@ -24,6 +24,8 @@ pihole_cname_names:
   - home.cbhomelab.net
   - homeassistant.cbhomelab.net
   - homepage.cbhomelab.net
+  - cleanup.cbhomelab.net
+  - cleanuparr.cbhomelab.net
   - indexers.cbhomelab.net
   - jellyfin.cbhomelab.net
   - lidarr.cbhomelab.net
