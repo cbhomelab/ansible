@@ -64,4 +64,4 @@ ai_arr_auth:
   - {app: radarr, port: 7878, api: v3, oidc: true, url: "https://movies.cbhomelab.net"}
   - {app: sonarr, port: 8989, api: v3, oidc: false}
 ai_arr_proxy_bypass: auth.cbhomelab.net   # Radarr's SOCKS proxy would otherwise be used for OIDC discovery
-ai_arr_oidc_user: christian@cbhomelab.net   # Radarr allows exactly one OIDC user: verified email or sub
+ai_arr_oidc_user: christian   # matched against the verified email or sub; sub = username (provider sub_mode user_username)
