@@ -27,3 +27,36 @@
   loop_control: {label: "{{ item.dest }}"}
   register: appdata_configs_tpl
   notify: Restart changed containers
+
+# --- Hosted Schedules Direct XMLTV + generated title cards (replaces EPGo) -------------------------
+# Needs key sd_xmltv_url in .config-secrets.json (Bitwarden item schedulesdirect-hosted-xmltv-url).
+# Output: appdata/xmltv/xmltv_sd.xml + cards/, served by xml_proxy at http://10.40.0.15/.
+- name: Pillow + DejaVu font for title cards
+  ansible.builtin.apt:
+    name: [python3-pil, fonts-dejavu-core]
+    state: present
+    cache_valid_time: 86400
+
+- name: xmltv-patch script
+  ansible.builtin.copy:
+    src: xmltv-patch/patch_icons.py
+    dest: /usr/local/sbin/xmltv-patch-icons
+    mode: "0755"
+
+- name: xmltv-patch environment (holds the private guide URL)
+  ansible.builtin.copy:
+    dest: /etc/xmltv-patch.env
+    mode: "0600"
+    content: |
+      SD_XMLTV_URL={{ s.sd_xmltv_url }}
+      OUT_DIR={{ appdata_configs_appdata }}/xmltv
+      CARD_BASE_URL=http://10.40.0.15/cards
+  no_log: true
+
+- name: xmltv-patch cron (SD refreshes overnight; run twice a day)
+  ansible.builtin.copy:
+    dest: /etc/cron.d/xmltv-patch
+    mode: "0644"
+    content: |
+      # managed by ansible (appdata_configs)
+      15 3,15 * * * root set -a; . /etc/xmltv-patch.env; set +a; /usr/bin/python3 /usr/local/sbin/xmltv-patch-icons 2>&1 | logger -t xmltv-patch
