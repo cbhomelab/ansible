@@ -1,0 +1,81 @@
+---
+# Radarr: native Authentik OIDC. Sonarr (no OIDC support in v4): auth "External", the NPM Authentik
+# forward-auth is the only gate. Radarr fetches OIDC metadata through its own SOCKS proxy (gluetun_la) unless the
+# Authority host is in the proxy bypass filter. Settings go through each app's /api/*/config/host.
+- name: "arr auth: API keys (from each app's config.xml on saturn)"
+  ansible.builtin.shell: "docker exec {{ item.app }} cat /config/config.xml | sed -n 's|.*<ApiKey>\\(.*\\)</ApiKey>.*|\\1|p'"
+  delegate_to: saturn
+  loop: "{{ ai_arr_auth }}"
+  loop_control: {label: "{{ item.app }}"}
+  register: ai_arr_keys
+  changed_when: false
+  check_mode: false
+  no_log: true
+
+- name: "arr auth: current host config"
+  ansible.builtin.uri:
+    url: "http://10.20.0.149:{{ item.item.port }}/api/{{ item.item.api }}/config/host"
+    headers: {X-Api-Key: "{{ item.stdout }}"}
+  loop: "{{ ai_arr_keys.results }}"
+  loop_control: {label: "{{ item.item.app }}"}
+  register: ai_arr_cur
+  check_mode: false
+  no_log: true
+
+- name: "arr auth: desired settings"
+  ansible.builtin.set_fact:
+    ai_arr_want: >-
+      {{ ai_arr_want | default([]) + [ {'app': item.item.item.app, 'port': item.item.item.port, 'api': item.item.item.api,
+         'key': item.item.stdout, 'id': item.json.id,
+         'cfg': (item.item.item.oidc | default(false)) | ternary(
+           {'authenticationMethod': 'oidc', 'authenticationRequired': 'enabled',
+            'oidcAuthority': ai_arr_oidc_authority, 'oidcClientId': lookup('community.general.bitwarden', ai_arr_oidc_item, field='username')[0],
+            'oidcClientSecret': lookup('community.general.bitwarden', ai_arr_oidc_item, field='password')[0],
+            'oidcUserIdentifier': 'preferred_username', 'applicationUrl': item.item.item.url},
+           {'authenticationMethod': 'external', 'authenticationRequired': 'enabled'}),
+         'cur': item.json } ] }}
+  loop: "{{ ai_arr_cur.results }}"
+  loop_control: {label: "{{ item.item.item.app }}"}
+  no_log: true
+
+- name: "arr auth: proxy bypass for the OIDC authority (must be saved BEFORE the authority is validated)"
+  ansible.builtin.uri:
+    url: "http://10.20.0.149:{{ item.port }}/api/{{ item.api }}/config/host/{{ item.id }}"
+    method: PUT
+    headers: {X-Api-Key: "{{ item.key }}"}
+    status_code: [200, 202]
+    body_format: json
+    body: "{{ item.cur | combine({'proxyBypassFilter': ai_arr_proxy_bypass, 'authenticationRequired': 'enabled', 'authenticationMethod': 'external'}) }}"
+  loop: "{{ ai_arr_want }}"
+  loop_control: {label: "{{ item.app }}"}
+  when: item.cfg.authenticationMethod == 'oidc' and item.cur.proxyEnabled and item.cur.proxyBypassFilter != ai_arr_proxy_bypass
+  changed_when: true
+  no_log: true
+
+- name: "arr auth: wait for the app after a settings restart"
+  ansible.builtin.uri:
+    url: "http://10.20.0.149:{{ item.port }}/api/{{ item.api }}/system/status"
+    headers: {X-Api-Key: "{{ item.key }}"}
+  loop: "{{ ai_arr_want }}"
+  loop_control: {label: "{{ item.app }}"}
+  register: ai_arr_up
+  until: ai_arr_up.status == 200
+  retries: 30
+  delay: 3
+  check_mode: false
+  no_log: true
+  when: item.cfg.authenticationMethod == 'oidc' and item.cur.proxyEnabled and item.cur.proxyBypassFilter != ai_arr_proxy_bypass
+
+- name: "arr auth: apply when different (the client secret is write-only, so OIDC compares the rest)"
+  ansible.builtin.uri:
+    url: "http://10.20.0.149:{{ item.port }}/api/{{ item.api }}/config/host/{{ item.id }}"
+    method: PUT
+    headers: {X-Api-Key: "{{ item.key }}"}
+    status_code: [200, 202]
+    body_format: json
+    body: "{{ item.cur | combine(item.cfg) }}"
+  loop: "{{ ai_arr_want }}"
+  loop_control: {label: "{{ item.app }}"}
+  when: "{{ (item.cur | combine(item.cfg) | combine({'oidcClientSecret': item.cur.oidcClientSecret} if 'oidcClientSecret' in item.cur else {})) != item.cur }}"
+  changed_when: true
+  no_log: true

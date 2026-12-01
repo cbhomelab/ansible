@@ -8,3 +8,6 @@
 - name: Cleanuparr arr instances
   ansible.builtin.import_tasks: cleanuparr.yml
   tags: [cleanuparr]
+- name: Radarr OIDC and Sonarr external auth
+  ansible.builtin.import_tasks: arr_auth.yml
+  tags: [arr_auth]

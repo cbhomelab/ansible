@@ -48,9 +48,19 @@ ai_authentik_providers:
      redirects: [{matching_mode: strict, url: "{{ ai_cleanuparr_public_url }}/api/auth/oidc/callback"}, {matching_mode: strict, url: "{{ ai_cleanuparr_public_url }}/api/account/oidc/link/callback"}]}
   - {name: RomM, slug: romm, bw: "romm-oidc (authentik)", sub_mode: user_email, verified_email: true, launch: "{{ ai_romm_public_url }}",
      redirects: [{matching_mode: strict, url: "{{ ai_romm_public_url }}/api/oauth/openid"}]}
+  - {name: Radarr, slug: radarr, bw: "radarr-oidc (authentik)", sub_mode: user_username, launch: "https://movies.cbhomelab.net",
+     redirects: [{matching_mode: regex, url: 'https://(movies|radarr)\.cbhomelab\.net/signin-oidc'}]}
 
 # Cleanuparr logs in through Authentik OIDC (no forward auth, no LAN bypass).
 ai_cleanuparr_auth: {disableAuthForLocalAddresses: false, trustForwardedHeaders: false, trustedNetworks: []}
 ai_romm_public_url: https://romm.cbhomelab.net
 ai_cleanuparr_public_url: https://cleanup.cbhomelab.net
 ai_cleanuparr_oidc_item: "cleanuparr-oidc (authentik)"
+
+# Radarr native OIDC / Sonarr external auth (tasks/arr_auth.yml). Sonarr v4 has no OIDC.
+ai_arr_oidc_item: "radarr-oidc (authentik)"
+ai_arr_oidc_authority: https://auth.cbhomelab.net/application/o/radarr/
+ai_arr_auth:
+  - {app: radarr, port: 7878, api: v3, oidc: true, url: "https://movies.cbhomelab.net"}
+  - {app: sonarr, port: 8989, api: v3, oidc: false}
+ai_arr_proxy_bypass: auth.cbhomelab.net   # Radarr's SOCKS proxy would otherwise be used for OIDC discovery
