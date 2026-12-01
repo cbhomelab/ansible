@@ -1,0 +1,74 @@
+---
+- name: Audiobookshelf login
+  ansible.builtin.uri:
+    url: "{{ ai_abs_url }}/login"
+    method: POST
+    body_format: json
+    body:
+      username: root
+      password: "{{ lookup('community.general.bitwarden', ai_abs_login_item, field='password')[0] }}"
+  register: ai_abs_login
+  check_mode: false
+  no_log: true
+
+- name: Audiobookshelf libraries and auth settings
+  ansible.builtin.uri:
+    url: "{{ ai_abs_url }}{{ item }}"
+    headers: {Authorization: "Bearer {{ ai_abs_login.json.user.token }}"}
+  loop: [/api/libraries, /api/auth-settings]
+  register: ai_abs_state
+  check_mode: false
+  no_log: true
+
+- name: Create the audiobook library
+  ansible.builtin.uri:
+    url: "{{ ai_abs_url }}/api/libraries"
+    method: POST
+    headers: {Authorization: "Bearer {{ ai_abs_login.json.user.token }}"}
+    body_format: json
+    body:
+      name: "{{ ai_abs_library_name }}"
+      folders: [{fullPath: "{{ ai_abs_library_path }}"}]
+      mediaType: book
+      icon: audiobookshelf
+  when: ai_abs_state.results[0].json.libraries | map(attribute='folders') | flatten | map(attribute='fullPath') | select('equalto', ai_abs_library_path) | list | length == 0
+  changed_when: true
+
+- name: Desired OIDC settings
+  ansible.builtin.set_fact:
+    ai_abs_oidc:
+      authActiveAuthMethods: [local, openid]
+      authOpenIDIssuerURL: "{{ ai_authentik_issuer_base }}audiobookshelf/"
+      authOpenIDAuthorizationURL: "{{ ai_authentik_issuer_base }}authorize/"
+      authOpenIDTokenURL: "{{ ai_authentik_issuer_base }}token/"
+      authOpenIDUserInfoURL: "{{ ai_authentik_issuer_base }}userinfo/"
+      authOpenIDJwksURL: "{{ ai_authentik_issuer_base }}audiobookshelf/jwks/"
+      authOpenIDLogoutURL: "{{ ai_authentik_issuer_base }}audiobookshelf/end-session/"
+      authOpenIDClientID: "{{ lookup('community.general.bitwarden', ai_abs_oidc_item, field='username')[0] }}"
+      authOpenIDClientSecret: "{{ lookup('community.general.bitwarden', ai_abs_oidc_item, field='password')[0] }}"
+      authOpenIDButtonText: Login with Authentik
+      authOpenIDAutoRegister: true
+      authOpenIDMatchExistingBy: username
+  no_log: true
+
+# The secret is not returned by GET, so it is excluded from the comparison
+# (rotate it by changing Bitwarden and running with -e ai_abs_force_oidc=true).
+- name: Compare current and desired OIDC settings
+  ansible.builtin.set_fact:
+    ai_abs_oidc_cmp: >-
+      {{ ai_abs_oidc | dict2items | rejectattr('key', 'equalto', 'authOpenIDClientSecret') | items2dict }}
+    ai_abs_oidc_cur: >-
+      {{ (ai_abs_state.results[1].json.serverSettings | default(ai_abs_state.results[1].json)) | dict2items
+         | selectattr('key', 'in', ai_abs_oidc.keys() | list) | items2dict }}
+  no_log: true
+
+- name: Apply OIDC settings when they differ
+  ansible.builtin.uri:
+    url: "{{ ai_abs_url }}/api/auth-settings"
+    method: PATCH
+    headers: {Authorization: "Bearer {{ ai_abs_login.json.user.token }}"}
+    body_format: json
+    body: "{{ ai_abs_oidc }}"
+  when: ai_abs_force_oidc | default(false) | bool or ai_abs_oidc_cmp != (ai_abs_oidc_cur | dict2items | rejectattr('key', 'equalto', 'authOpenIDClientSecret') | items2dict)
+  changed_when: true
+  no_log: true

@@ -1,0 +1,32 @@
+---
+# Post-deploy wiring between compose apps (saturn) that has no compose/env
+# equivalent: Authentik OIDC provider for Audiobookshelf, Audiobookshelf
+# library + OIDC settings, Cleanuparr arr instances. Secrets stay in Bitwarden.
+ai_authentik_url: http://10.20.0.164:9000
+ai_authentik_container: authentik   # bootstrap token is read from its environment
+ai_authentik_issuer_base: https://auth.cbhomelab.net/application/o/
+# Resolved by name/slug so the role needs no UUIDs.
+ai_authentik_authorization_flow: default-provider-authorization-implicit-consent
+ai_authentik_invalidation_flow: default-invalidation-flow
+ai_authentik_signing_key: authentik Self-signed Certificate
+ai_authentik_scopes:
+  - "authentik default OAuth Mapping: OpenID 'email'"
+  - "authentik default OAuth Mapping: OpenID 'openid'"
+  - "authentik default OAuth Mapping: OpenID 'profile'"
+
+ai_abs_url: http://10.20.0.167
+ai_abs_public_url: https://abs.cbhomelab.net
+ai_abs_login_item: audiobookshelf (saturn)          # username root
+ai_abs_oidc_item: audiobookshelf-oidc (authentik)   # username = client id, password = secret
+ai_abs_library_name: Audiobooks
+ai_abs_library_path: /audiobooks
+# ABS builds its callback as <origin>/undefined/auth/openid/callback; the NPM
+# role redirects that path, and Authentik accepts both forms here.
+ai_abs_redirect_regex: 'https://(abs|audiobooks)\.cbhomelab\.net/(undefined/)?auth/openid/(callback|mobile-redirect)'
+
+ai_cleanuparr_url: http://10.20.0.165:11011
+ai_cleanuparr_item: cleanuparr                      # password + TOTP
+ai_cleanuparr_arrs:
+  - {app: sonarr, port: 8989, version: 4}
+  - {app: radarr, port: 7878, version: 5}
+  - {app: lidarr, port: 8686, version: 1}

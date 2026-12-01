@@ -1,0 +1,9 @@
+---
+# Wiring between saturn compose apps: Authentik OIDC for Audiobookshelf,
+# Audiobookshelf library/SSO, Cleanuparr arr instances. Needs BW_SESSION.
+# Cleanuparr starts in dry-run; turning that off is a manual decision.
+- name: App integrations (saturn stack)
+  hosts: localhost
+  gather_facts: false
+  roles:
+    - app_integrations

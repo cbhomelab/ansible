@@ -1,0 +1,63 @@
+---
+- name: Cleanuparr login (password, then TOTP)
+  ansible.builtin.uri:
+    url: "{{ ai_cleanuparr_url }}/api/auth/login"
+    method: POST
+    body_format: json
+    body:
+      username: christian
+      password: "{{ lookup('community.general.bitwarden', ai_cleanuparr_item, field='password')[0] }}"
+  register: ai_cu_login
+  check_mode: false
+  no_log: true
+
+- name: Cleanuparr 2FA
+  ansible.builtin.uri:
+    url: "{{ ai_cleanuparr_url }}/api/auth/login/2fa"
+    method: POST
+    body_format: json
+    body:
+      loginToken: "{{ ai_cu_login.json.loginToken }}"
+      code: "{{ lookup('ansible.builtin.pipe', 'bw get totp ' ~ (ai_cleanuparr_item | quote)) }}"
+  register: ai_cu_2fa
+  check_mode: false
+  no_log: true
+
+- name: "Cleanuparr: existing instances"
+  ansible.builtin.uri:
+    url: "{{ ai_cleanuparr_url }}/api/configuration/{{ item.app }}"
+    headers: {Authorization: "Bearer {{ ai_cu_2fa.json.accessToken }}"}
+  loop: "{{ ai_cleanuparr_arrs }}"
+  loop_control: {label: "{{ item.app }}"}
+  register: ai_cu_have
+  check_mode: false
+  no_log: true
+
+- name: "Cleanuparr: arr API keys (read from each app's config.xml on saturn)"
+  ansible.builtin.shell: "docker exec {{ item.app }} cat /config/config.xml | sed -n 's|.*<ApiKey>\\(.*\\)</ApiKey>.*|\\1|p'"
+  delegate_to: saturn
+  loop: "{{ ai_cleanuparr_arrs }}"
+  loop_control: {label: "{{ item.app }}"}
+  register: ai_cu_keys
+  changed_when: false
+  check_mode: false
+  no_log: true
+
+- name: "Cleanuparr: add missing instances"
+  ansible.builtin.uri:
+    url: "{{ ai_cleanuparr_url }}/api/configuration/{{ item.item.app }}/instances"
+    method: POST
+    headers: {Authorization: "Bearer {{ ai_cu_2fa.json.accessToken }}"}
+    body_format: json
+    status_code: [200, 201]
+    body:
+      enabled: true
+      name: "{{ item.item.app | capitalize }}"
+      url: "http://{{ item.item.app }}:{{ item.item.port }}"
+      apiKey: "{{ ai_cu_keys.results[idx].stdout }}"
+      version: "{{ item.item.version }}"
+  loop: "{{ ai_cu_have.results }}"
+  loop_control: {label: "{{ item.item.app }}", index_var: idx}
+  when: item.json.instances | selectattr('url', 'search', '//' ~ item.item.app ~ ':') | list | length == 0
+  changed_when: true
+  no_log: true

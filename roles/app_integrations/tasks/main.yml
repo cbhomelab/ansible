@@ -1,0 +1,10 @@
+---
+- name: Authentik provider/application for Audiobookshelf
+  ansible.builtin.import_tasks: authentik_abs.yml
+  tags: [authentik]
+- name: Audiobookshelf library and OIDC settings
+  ansible.builtin.import_tasks: audiobookshelf.yml
+  tags: [audiobookshelf]
+- name: Cleanuparr arr instances
+  ansible.builtin.import_tasks: cleanuparr.yml
+  tags: [cleanuparr]

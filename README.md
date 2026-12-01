@@ -36,6 +36,7 @@ playbooks/
 roles/
   access_control/       Users, SSH authorized_keys, sudoers.
   webui_identity/        Per-service account creation on app/appliance web UIs.
+  app_integrations/     Saturn app wiring: Authentik OIDC for Audiobookshelf, ABS library/SSO, Cleanuparr arr instances (playbooks/app-integrations.yml).
   common/                Generic host-prep (packages, hostfile, dirs, NFS
                         mounts, zsh). User/group/SSH management used to live
                         here too but has been consolidated into
