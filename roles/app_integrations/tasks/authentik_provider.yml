@@ -31,7 +31,7 @@
       client_secret: "{{ lookup('community.general.bitwarden', ai_p.bw, field='password')[0] }}"
       grant_types: [authorization_code, refresh_token]
       redirect_uris: "{{ ai_uris }}"
-      property_mappings: "{{ ai_ak_r.scopes | selectattr('name', 'in', ai_authentik_scopes) | map(attribute='pk') | list }}"
+      property_mappings: "{{ ai_ak_r.scopes | selectattr('name', 'in', ai_authentik_scopes | difference(ai_p.verified_email | default(false) | ternary([ai_authentik_scopes[0]], []))) | map(attribute='pk') | list + (ai_p.verified_email | default(false) | ternary([ai_ak_vm_pk], [])) }}"
       signing_key: "{{ ai_ak_r['keys'][0].pk }}"
       sub_mode: "{{ ai_p.sub_mode }}"
   when: ai_prov | length == 0

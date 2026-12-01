@@ -25,6 +25,36 @@
   ansible.builtin.set_fact:
     ai_ak_r: "{{ dict(ai_ak.results | map(attribute='item.key') | zip(ai_ak.results | map(attribute='json.results'))) }}"
 
+- name: Scope mapping that marks email as verified (needed by RomM on Authentik 2025.10+)
+  ansible.builtin.uri:
+    url: "{{ ai_authentik_url }}/api/v3/propertymappings/provider/scope/?name={{ 'Email (verified)' | urlencode }}"
+    headers: {Authorization: "Bearer {{ ai_ak_token.stdout }}"}
+  register: ai_ak_vm
+  check_mode: false
+  no_log: true
+
+- name: Create verified-email scope mapping
+  ansible.builtin.uri:
+    url: "{{ ai_authentik_url }}/api/v3/propertymappings/provider/scope/"
+    method: POST
+    headers: {Authorization: "Bearer {{ ai_ak_token.stdout }}"}
+    body_format: json
+    status_code: [201]
+    body:
+      name: Email (verified)
+      scope_name: email
+      expression: |
+        return {"email": request.user.email, "email_verified": True}
+  when: ai_ak_vm.json.results | length == 0
+  changed_when: true
+  register: ai_ak_vm_new
+  no_log: true
+
+- name: Verified-email mapping pk
+  ansible.builtin.set_fact:
+    ai_ak_vm_pk: "{{ (ai_ak_vm_new.json | default(ai_ak_vm.json.results[0])).pk }}"
+  when: ai_ak_vm_new is not skipped or ai_ak_vm.json.results | length > 0
+
 - name: Per-provider tasks
   ansible.builtin.include_tasks: authentik_provider.yml
   loop: "{{ ai_authentik_providers }}"
