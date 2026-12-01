@@ -31,7 +31,7 @@
            {'authenticationMethod': 'oidc', 'authenticationRequired': 'enabled',
             'oidcAuthority': ai_arr_oidc_authority, 'oidcClientId': lookup('community.general.bitwarden', ai_arr_oidc_item, field='username')[0],
             'oidcClientSecret': lookup('community.general.bitwarden', ai_arr_oidc_item, field='password')[0],
-            'oidcUserIdentifier': 'preferred_username', 'applicationUrl': item.item.item.url},
+            'oidcUserIdentifier': ai_arr_oidc_user, 'applicationUrl': item.item.item.url},
            {'authenticationMethod': 'external', 'authenticationRequired': 'enabled'}),
          'cur': item.json } ] }}
   loop: "{{ ai_arr_cur.results }}"
