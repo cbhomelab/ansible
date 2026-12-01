@@ -20,6 +20,7 @@ pihole_cname_names:
   - freshrss.cbhomelab.net
   - frigate.cbhomelab.net
   - glance.cbhomelab.net
+  - grafana.cbhomelab.net
   - hass.cbhomelab.net
   - home.cbhomelab.net
   - homeassistant.cbhomelab.net
