@@ -52,6 +52,7 @@ compose_stacks_projects:
   - {name: 20-radarr, state: started}
   - {name: 20-recyclarr, state: started}
   - {name: 20-cleanuparr, state: started}
+  - {name: 20-paperless, state: started}
   - {name: 20-lidarr, state: started}
   - {name: 20-authentik, state: started}
   - {name: 20-bazarr, state: started}
