@@ -1,0 +1,71 @@
+---
+- name: "{{ ai_p.name }}: existing provider and application"
+  ansible.builtin.uri:
+    url: "{{ ai_authentik_url }}/api/v3/{{ item.path }}"
+    headers: {Authorization: "Bearer {{ ai_ak_token.stdout }}"}
+  loop:
+    - {key: prov, path: "providers/oauth2/?name={{ ai_p.name | urlencode }}"}
+    - {key: app, path: "core/applications/?slug={{ ai_p.slug }}"}
+  loop_control: {label: "{{ item.key }}"}
+  register: ai_cur
+  check_mode: false
+  no_log: true
+
+- name: "{{ ai_p.name }}: facts"
+  ansible.builtin.set_fact:
+    ai_prov: "{{ ai_cur.results[0].json.results }}"
+    ai_app: "{{ ai_cur.results[1].json.results }}"
+    ai_uris: "{{ ai_p.redirects | map('combine', {'redirect_uri_type': 'authorization'}) | list }}"
+
+- name: "{{ ai_p.name }}: create provider"
+  ansible.builtin.uri:
+    url: "{{ ai_authentik_url }}/api/v3/providers/oauth2/"
+    method: POST
+    headers: {Authorization: "Bearer {{ ai_ak_token.stdout }}"}
+    body_format: json
+    status_code: [201]
+    body:
+      name: "{{ ai_p.name }}"
+      authorization_flow: "{{ ai_ak_r.authz[0].pk }}"
+      invalidation_flow: "{{ ai_ak_r.inv[0].pk }}"
+      client_type: confidential
+      client_id: "{{ lookup('community.general.bitwarden', ai_p.bw, field='username')[0] }}"
+      client_secret: "{{ lookup('community.general.bitwarden', ai_p.bw, field='password')[0] }}"
+      grant_types: [authorization_code, refresh_token]
+      redirect_uris: "{{ ai_uris }}"
+      property_mappings: "{{ ai_ak_r.scopes | selectattr('name', 'in', ai_authentik_scopes) | map(attribute='pk') | list }}"
+      signing_key: "{{ ai_ak_r.keys[0].pk }}"
+      sub_mode: "{{ ai_p.sub_mode }}"
+  when: ai_prov | length == 0
+  changed_when: true
+  register: ai_created
+  no_log: true
+
+- name: "{{ ai_p.name }}: fix drifted redirect URIs"
+  ansible.builtin.uri:
+    url: "{{ ai_authentik_url }}/api/v3/providers/oauth2/{{ ai_prov[0].pk }}/"
+    method: PATCH
+    headers: {Authorization: "Bearer {{ ai_ak_token.stdout }}"}
+    body_format: json
+    body: {redirect_uris: "{{ ai_uris }}"}
+  when:
+    - ai_prov | length > 0
+    - (ai_prov[0].redirect_uris | map(attribute='url') | sort | list) != (ai_uris | map(attribute='url') | sort | list)
+  changed_when: true
+  no_log: true
+
+- name: "{{ ai_p.name }}: create application"
+  ansible.builtin.uri:
+    url: "{{ ai_authentik_url }}/api/v3/core/applications/"
+    method: POST
+    headers: {Authorization: "Bearer {{ ai_ak_token.stdout }}"}
+    body_format: json
+    status_code: [201]
+    body:
+      name: "{{ ai_p.app_name | default(ai_p.name) }}"
+      slug: "{{ ai_p.slug }}"
+      provider: "{{ (ai_created.json | default(ai_prov[0])).pk }}"
+      meta_launch_url: "{{ ai_p.launch }}"
+  when: ai_app | length == 0
+  changed_when: true
+  no_log: true

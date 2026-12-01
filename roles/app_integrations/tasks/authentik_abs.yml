@@ -1,5 +1,5 @@
 ---
-- name: Authentik API token (read on saturn, never printed)
+- name: Authentik API token (read from the container, never printed)
   ansible.builtin.command: docker exec {{ ai_authentik_container }} printenv AUTHENTIK_BOOTSTRAP_TOKEN
   delegate_to: saturn
   register: ai_ak_token
@@ -7,7 +7,7 @@
   check_mode: false
   no_log: true
 
-- name: Authentik lookups (flows, key, scopes, existing provider)
+- name: Authentik lookups (flows, key, scopes)
   ansible.builtin.uri:
     url: "{{ ai_authentik_url }}/api/v3/{{ item.path }}"
     headers: {Authorization: "Bearer {{ ai_ak_token.stdout }}"}
@@ -16,72 +16,16 @@
     - {key: inv, path: "flows/instances/?slug={{ ai_authentik_invalidation_flow }}"}
     - {key: keys, path: "crypto/certificatekeypairs/?name={{ ai_authentik_signing_key | urlencode }}"}
     - {key: scopes, path: "propertymappings/provider/scope/?page_size=100"}
-    - {key: prov, path: "providers/oauth2/?name=Audiobookshelf"}
-    - {key: app, path: "core/applications/?slug=audiobookshelf"}
   loop_control: {label: "{{ item.key }}"}
   register: ai_ak
   check_mode: false
   no_log: true
 
-- name: Facts for the provider body
+- name: Lookup facts
   ansible.builtin.set_fact:
     ai_ak_r: "{{ dict(ai_ak.results | map(attribute='item.key') | zip(ai_ak.results | map(attribute='json.results'))) }}"
 
-- name: Desired provider redirect URIs
-  ansible.builtin.set_fact:
-    ai_abs_redirect_uris:
-      - {matching_mode: regex, url: "{{ ai_abs_redirect_regex }}", redirect_uri_type: authorization}
-      - {matching_mode: strict, url: "audiobookshelf://oauth", redirect_uri_type: authorization}
-
-- name: Create the OIDC provider
-  ansible.builtin.uri:
-    url: "{{ ai_authentik_url }}/api/v3/providers/oauth2/"
-    method: POST
-    headers: {Authorization: "Bearer {{ ai_ak_token.stdout }}"}
-    body_format: json
-    status_code: [201]
-    body:
-      name: Audiobookshelf
-      authorization_flow: "{{ ai_ak_r.authz[0].pk }}"
-      invalidation_flow: "{{ ai_ak_r.inv[0].pk }}"
-      client_type: confidential
-      client_id: "{{ lookup('community.general.bitwarden', ai_abs_oidc_item, field='username')[0] }}"
-      client_secret: "{{ lookup('community.general.bitwarden', ai_abs_oidc_item, field='password')[0] }}"
-      grant_types: [authorization_code, refresh_token]
-      redirect_uris: "{{ ai_abs_redirect_uris }}"
-      property_mappings: "{{ ai_ak_r.scopes | selectattr('name', 'in', ai_authentik_scopes) | map(attribute='pk') | list }}"
-      signing_key: "{{ ai_ak_r.keys[0].pk }}"
-      sub_mode: user_username
-  when: ai_ak_r.prov | length == 0
-  changed_when: true
-  register: ai_ak_created
-  no_log: true
-
-- name: Fix provider redirect URIs when they drifted
-  ansible.builtin.uri:
-    url: "{{ ai_authentik_url }}/api/v3/providers/oauth2/{{ ai_ak_r.prov[0].pk }}/"
-    method: PATCH
-    headers: {Authorization: "Bearer {{ ai_ak_token.stdout }}"}
-    body_format: json
-    body: {redirect_uris: "{{ ai_abs_redirect_uris }}"}
-  when:
-    - ai_ak_r.prov | length > 0
-    - (ai_ak_r.prov[0].redirect_uris | map(attribute='url') | sort | list) != (ai_abs_redirect_uris | map(attribute='url') | sort | list)
-  no_log: true
-  changed_when: true
-
-- name: Create the application
-  ansible.builtin.uri:
-    url: "{{ ai_authentik_url }}/api/v3/core/applications/"
-    method: POST
-    headers: {Authorization: "Bearer {{ ai_ak_token.stdout }}"}
-    body_format: json
-    status_code: [201]
-    body:
-      name: Audiobookshelf
-      slug: audiobookshelf
-      provider: "{{ (ai_ak_created.json | default(ai_ak_r.prov[0])).pk }}"
-      meta_launch_url: "{{ ai_abs_public_url }}"
-  when: ai_ak_r.app | length == 0
-  changed_when: true
-  no_log: true
+- name: Per-provider tasks
+  ansible.builtin.include_tasks: authentik_provider.yml
+  loop: "{{ ai_authentik_providers }}"
+  loop_control: {loop_var: ai_p, label: "{{ ai_p.name }}"}

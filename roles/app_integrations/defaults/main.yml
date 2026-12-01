@@ -30,3 +30,17 @@ ai_cleanuparr_arrs:
   - {app: sonarr, port: 8989, version: 4}
   - {app: radarr, port: 7878, version: 5}
   - {app: lidarr, port: 8686, version: 1}
+
+# Authentik OIDC providers + applications (Proxmox lives in the pve_oidc role).
+# client id/secret come from the Bitwarden item (username/password).
+ai_authentik_providers:
+  - {name: Audiobookshelf, slug: audiobookshelf, bw: "{{ ai_abs_oidc_item }}", sub_mode: user_username, launch: "{{ ai_abs_public_url }}",
+     redirects: [{matching_mode: regex, url: "{{ ai_abs_redirect_regex }}"}, {matching_mode: strict, url: "audiobookshelf://oauth"}]}
+  - {name: Paperless, app_name: Paperless-ngx, slug: paperless, bw: "paperless-oidc (authentik)", sub_mode: user_username, launch: "https://paperless.cbhomelab.net",
+     redirects: [{matching_mode: strict, url: "https://paperless.cbhomelab.net/accounts/oidc/authentik/login/callback/"}]}
+  - {name: FreshRSS, slug: freshrss, bw: "freshrss-oidc (authentik)", sub_mode: user_username, launch: "https://rss.cbhomelab.net",
+     redirects: [{matching_mode: strict, url: "https://rss.cbhomelab.net/i/oidc/"}]}
+  - {name: Grafana, slug: grafana, bw: "grafana-oidc (authentik)", sub_mode: user_username, launch: "https://logs.cbhomelab.net",
+     redirects: [{matching_mode: strict, url: "https://logs.cbhomelab.net/login/generic_oauth"}]}
+  - {name: Linkwarden, slug: linkwarden, bw: "linkwarden-oidc (authentik)", sub_mode: user_email, launch: "https://linkwarden.cbhomelab.net",
+     redirects: [{matching_mode: strict, url: "https://linkwarden.cbhomelab.net/api/v1/auth/callback/authentik"}]}
