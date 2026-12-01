@@ -31,6 +31,8 @@ pihole_cname_names:
   - lidarr.cbhomelab.net
   - links.cbhomelab.net
   - linkwarden.cbhomelab.net
+  - abs.cbhomelab.net
+  - audiobooks.cbhomelab.net
   - paperless.cbhomelab.net
   - docs.cbhomelab.net
   - logs.cbhomelab.net
