@@ -1,0 +1,10 @@
+---
+# Jellyfin SSO-Auth plugin (9p4/jellyfin-plugin-sso) wired to authentik. Runs on saturn (omv).
+jellyfin_sso_version: 4.0.0.4
+jellyfin_sso_md5: 1e7908585ebee256203a0869dcdfbaf8
+jellyfin_sso_url: "https://github.com/9p4/jellyfin-plugin-sso/releases/download/v{{ jellyfin_sso_version }}/sso-authentication_{{ jellyfin_sso_version }}.zip"
+jellyfin_sso_appdata: /srv/dev-disk-by-uuid-f09af9c4-de31-424e-a995-41147cfcbb0a/appdata/jellyfin
+jellyfin_sso_uid: 1006
+jellyfin_sso_gid: 100
+jellyfin_sso_bw_item: "jellyfin-oidc (authentik)"
+jellyfin_sso_endpoint: https://auth.cbhomelab.net/application/o/jellyfin/

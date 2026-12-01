@@ -1,0 +1,5 @@
+---
+- name: Jellyfin SSO plugin
+  hosts: omv
+  become: true
+  roles: [jellyfin_sso]

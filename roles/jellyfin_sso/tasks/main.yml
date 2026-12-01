@@ -1,0 +1,58 @@
+---
+- name: Plugin directory
+  ansible.builtin.file:
+    path: "{{ jellyfin_sso_appdata }}/data/plugins/SSO-Auth_{{ jellyfin_sso_version }}"
+    state: directory
+    owner: "{{ jellyfin_sso_uid }}"
+    group: "{{ jellyfin_sso_gid }}"
+    mode: "0770"
+  register: jf_sso_dir
+
+- name: Download plugin zip (checksum pinned)
+  ansible.builtin.get_url:
+    url: "{{ jellyfin_sso_url }}"
+    dest: "/tmp/jellyfin-sso-{{ jellyfin_sso_version }}.zip"
+    checksum: "md5:{{ jellyfin_sso_md5 }}"
+    mode: "0644"
+
+- name: Unpack plugin
+  ansible.builtin.unarchive:
+    src: "/tmp/jellyfin-sso-{{ jellyfin_sso_version }}.zip"
+    dest: "{{ jellyfin_sso_appdata }}/data/plugins/SSO-Auth_{{ jellyfin_sso_version }}"
+    remote_src: true
+    owner: "{{ jellyfin_sso_uid }}"
+    group: "{{ jellyfin_sso_gid }}"
+    creates: "{{ jellyfin_sso_appdata }}/data/plugins/SSO-Auth_{{ jellyfin_sso_version }}/SSO-Auth.dll"
+  notify: Restart jellyfin
+
+- name: Plugin config (written once; the plugin stores user links in this file at runtime)
+  ansible.builtin.template:
+    src: SSO-Auth.xml.j2
+    dest: "{{ jellyfin_sso_appdata }}/data/plugins/configurations/SSO-Auth.xml"
+    owner: "{{ jellyfin_sso_uid }}"
+    group: "{{ jellyfin_sso_gid }}"
+    mode: "0660"
+    force: false
+  no_log: true
+  notify: Restart jellyfin
+
+- name: Read branding
+  ansible.builtin.slurp:
+    src: "{{ jellyfin_sso_appdata }}/branding.xml"
+  register: jf_branding
+
+- name: Login-page "Sign in with authentik" button (only while the disclaimer is empty)
+  ansible.builtin.copy:
+    dest: "{{ jellyfin_sso_appdata }}/branding.xml"
+    owner: "{{ jellyfin_sso_uid }}"
+    group: "{{ jellyfin_sso_gid }}"
+    mode: "0770"
+    content: |
+      <?xml version="1.0" encoding="utf-8"?>
+      <BrandingOptions xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema">
+        <LoginDisclaimer>&lt;form action="https://jellyfin.cbhomelab.net/sso/OID/start/authentik"&gt;&lt;button class="raised block emby-button button-submit"&gt;Sign in with authentik&lt;/button&gt;&lt;/form&gt;</LoginDisclaimer>
+        <CustomCss>a.raised.emby-button { padding: 0.9em 1em; color: inherit !important; } .disclaimerContainer { display: block; }</CustomCss>
+        <SplashscreenEnabled>false</SplashscreenEnabled>
+      </BrandingOptions>
+  when: "'<LoginDisclaimer />' in (jf_branding.content | b64decode)"
+  notify: Restart jellyfin
