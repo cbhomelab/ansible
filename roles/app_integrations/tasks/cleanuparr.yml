@@ -80,3 +80,37 @@
   when: ai_cu_general.json.auth != ai_cleanuparr_auth
   changed_when: true
   no_log: true
+
+- name: "Cleanuparr: current OIDC settings"
+  ansible.builtin.uri:
+    url: "{{ ai_cleanuparr_url }}/api/account/oidc"
+    headers: {Authorization: "Bearer {{ ai_cu_2fa.json.accessToken }}"}
+  register: ai_cu_oidc_cur
+  check_mode: false
+  no_log: true
+
+- name: "Cleanuparr: desired OIDC settings"
+  ansible.builtin.set_fact:
+    ai_cu_oidc:
+      enabled: true
+      issuerUrl: "{{ ai_authentik_issuer_base }}cleanuparr/"
+      clientId: "{{ lookup('community.general.bitwarden', ai_cleanuparr_oidc_item, field='username')[0] }}"
+      scopes: openid profile email
+      authorizedSubject: "{{ ai_cu_oidc_cur.json.authorizedSubject }}"
+      providerName: Authentik
+      redirectUrl: "{{ ai_cleanuparr_public_url }}"
+      exclusiveMode: false
+  no_log: true
+
+# The secret is masked on GET, so it is excluded from the comparison
+# (force with -e ai_cu_force_oidc=true after rotating it).
+- name: "Cleanuparr: apply OIDC settings"
+  ansible.builtin.uri:
+    url: "{{ ai_cleanuparr_url }}/api/account/oidc"
+    method: PUT
+    headers: {Authorization: "Bearer {{ ai_cu_2fa.json.accessToken }}"}
+    body_format: json
+    body: "{{ ai_cu_oidc | combine({'clientSecret': lookup('community.general.bitwarden', ai_cleanuparr_oidc_item, field='password')[0]}) }}"
+  when: ai_cu_force_oidc | default(false) | bool or (ai_cu_oidc_cur.json | dict2items | selectattr('key', 'in', ai_cu_oidc.keys() | list) | items2dict) != ai_cu_oidc
+  changed_when: true
+  no_log: true

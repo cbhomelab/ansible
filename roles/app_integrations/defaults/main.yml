@@ -44,7 +44,10 @@ ai_authentik_providers:
      redirects: [{matching_mode: strict, url: "https://logs.cbhomelab.net/login/generic_oauth"}]}
   - {name: Linkwarden, slug: linkwarden, bw: "linkwarden-oidc (authentik)", sub_mode: user_email, launch: "https://linkwarden.cbhomelab.net",
      redirects: [{matching_mode: strict, url: "https://linkwarden.cbhomelab.net/api/v1/auth/callback/authentik"}]}
+  - {name: Cleanuparr, slug: cleanuparr, bw: "{{ ai_cleanuparr_oidc_item }}", sub_mode: user_username, launch: "{{ ai_cleanuparr_public_url }}",
+     redirects: [{matching_mode: strict, url: "{{ ai_cleanuparr_public_url }}/api/auth/oidc/callback"}, {matching_mode: strict, url: "{{ ai_cleanuparr_public_url }}/api/account/oidc/link/callback"}]}
 
-# Cleanuparr sits behind Authentik forward auth in NPM, so its own login is a
-# second prompt. Bypass applies to local-network clients (incl. NPM 10.20.0.4).
-ai_cleanuparr_auth: {disableAuthForLocalAddresses: true, trustForwardedHeaders: false, trustedNetworks: ["10.20.0.4/32"]}
+# Cleanuparr logs in through Authentik OIDC (no forward auth, no LAN bypass).
+ai_cleanuparr_auth: {disableAuthForLocalAddresses: false, trustForwardedHeaders: false, trustedNetworks: []}
+ai_cleanuparr_public_url: https://cleanup.cbhomelab.net
+ai_cleanuparr_oidc_item: "cleanuparr-oidc (authentik)"

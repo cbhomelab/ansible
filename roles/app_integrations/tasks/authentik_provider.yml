@@ -5,7 +5,6 @@
     headers: {Authorization: "Bearer {{ ai_ak_token.stdout }}"}
   loop:
     - {key: prov, path: "providers/oauth2/?name={{ ai_p.name | urlencode }}"}
-    - {key: app, path: "core/applications/?slug={{ ai_p.slug }}"}
   loop_control: {label: "{{ item.key }}"}
   register: ai_cur
   check_mode: false
@@ -14,7 +13,6 @@
 - name: "{{ ai_p.name }}: facts"
   ansible.builtin.set_fact:
     ai_prov: "{{ ai_cur.results[0].json.results }}"
-    ai_app: "{{ ai_cur.results[1].json.results }}"
     ai_uris: "{{ ai_p.redirects | map('combine', {'redirect_uri_type': 'authorization'}) | list }}"
 
 - name: "{{ ai_p.name }}: create provider"
@@ -34,7 +32,7 @@
       grant_types: [authorization_code, refresh_token]
       redirect_uris: "{{ ai_uris }}"
       property_mappings: "{{ ai_ak_r.scopes | selectattr('name', 'in', ai_authentik_scopes) | map(attribute='pk') | list }}"
-      signing_key: "{{ ai_ak_r.keys[0].pk }}"
+      signing_key: "{{ ai_ak_r['keys'][0].pk }}"
       sub_mode: "{{ ai_p.sub_mode }}"
   when: ai_prov | length == 0
   changed_when: true
@@ -66,6 +64,6 @@
       slug: "{{ ai_p.slug }}"
       provider: "{{ (ai_created.json | default(ai_prov[0])).pk }}"
       meta_launch_url: "{{ ai_p.launch }}"
-  when: ai_app | length == 0
+  when: ai_prov | length == 0 or ai_prov[0].assigned_application_slug is none
   changed_when: true
   no_log: true
