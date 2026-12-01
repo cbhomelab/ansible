@@ -1,7 +1,7 @@
 ---
-# Authentik OIDC login for the neptune Proxmox UI (root@pam and the hermes token are untouched).
-- name: Proxmox OIDC realm (neptune)
-  hosts: neptune
+# Authentik OIDC login for the neptune + jupiter Proxmox UIs (root@pam and the hermes token are untouched).
+- name: Proxmox OIDC realm (neptune, jupiter)
+  hosts: neptune,jupiter
   become: true
   roles:
     - pve_oidc

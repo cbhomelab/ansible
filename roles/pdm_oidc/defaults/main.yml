@@ -1,0 +1,8 @@
+---
+# Authentik OpenID realm on Proxmox Datacenter Manager (VM 112). root@pam login is untouched.
+# Reuses the "proxmox-oidc (authentik)" Bitwarden item / Authentik provider (redirect regex covers pdm.cbhomelab.net).
+pdm_url: https://10.20.0.52:8443
+pdm_oidc_realm: authentik
+pdm_oidc_issuer: https://auth.cbhomelab.net/application/o/proxmox/
+pdm_oidc_user: christian@authentik
+pdm_oidc_email: christian@cbhomelab.net

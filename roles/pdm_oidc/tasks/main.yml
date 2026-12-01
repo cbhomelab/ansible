@@ -1,0 +1,64 @@
+---
+- name: PDM login (root@pam, Bitwarden item proxmox-pdm)
+  ansible.builtin.uri:
+    url: "{{ pdm_url }}/api2/json/access/ticket"
+    method: POST
+    validate_certs: false
+    body_format: json
+    body: {username: root@pam, password: "{{ lookup('community.general.bitwarden', 'proxmox-pdm', field='password')[0] }}"}
+  register: pdm_login
+  check_mode: false
+  no_log: true
+
+- name: PDM current realms, users and ACLs
+  ansible.builtin.uri:
+    url: "{{ pdm_url }}/api2/json/{{ item }}"
+    validate_certs: false
+    headers: &pdm_auth
+      Cookie: "{{ pdm_login.cookies_string }}"
+      CSRFPreventionToken: "{{ pdm_login.json.data.CSRFPreventionToken }}"
+  loop: [config/access/openid, access/users, access/acl]
+  register: pdm_cur
+  check_mode: false
+  no_log: true
+
+- name: OpenID realm
+  ansible.builtin.uri:
+    url: "{{ pdm_url }}/api2/json/config/access/openid"
+    method: POST
+    validate_certs: false
+    headers: *pdm_auth
+    body_format: json
+    body:
+      realm: "{{ pdm_oidc_realm }}"
+      issuer-url: "{{ pdm_oidc_issuer }}"
+      client-id: "{{ lookup('community.general.bitwarden', 'proxmox-oidc (authentik)', field='username')[0] }}"
+      client-key: "{{ lookup('community.general.bitwarden', 'proxmox-oidc (authentik)', field='password')[0] }}"
+      username-claim: username
+      autocreate: true
+      comment: Authentik SSO
+  when: pdm_oidc_realm not in (pdm_cur.results[0].json.data | map(attribute='realm') | list)
+  changed_when: true
+  no_log: true
+
+- name: SSO user
+  ansible.builtin.uri:
+    url: "{{ pdm_url }}/api2/json/access/users"
+    method: POST
+    validate_certs: false
+    headers: *pdm_auth
+    body_format: json
+    body: {userid: "{{ pdm_oidc_user }}", email: "{{ pdm_oidc_email }}", firstname: Christian, lastname: Bishop}
+  when: pdm_oidc_user not in (pdm_cur.results[1].json.data | map(attribute='userid') | list)
+  changed_when: true
+
+- name: Administrator ACL
+  ansible.builtin.uri:
+    url: "{{ pdm_url }}/api2/json/access/acl"
+    method: PUT
+    validate_certs: false
+    headers: *pdm_auth
+    body_format: json
+    body: {path: /, auth-id: "{{ pdm_oidc_user }}", role: Administrator}
+  when: pdm_cur.results[2].json.data | selectattr('ugid', 'equalto', pdm_oidc_user) | selectattr('roleid', 'equalto', 'Administrator') | list | length == 0
+  changed_when: true

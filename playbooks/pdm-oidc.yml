@@ -1,0 +1,8 @@
+---
+# Authentik OIDC login for Proxmox Datacenter Manager (API calls from the controller).
+- name: PDM OpenID realm
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  roles:
+    - pdm_oidc
