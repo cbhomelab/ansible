@@ -13,7 +13,7 @@ itl_mumble: true
 itl_install_dir: /opt/iracing-team-manager
 itl_vault_prefix: itms-dev
 itl_vault_install: [ADMIN_PASSWORD]  # needed by the first install
-itl_vault_env: [SECRET_KEY, DISCORD_BOT_TOKEN, GITHUB_ISSUES_TOKEN, DISCORD_CLIENT_ID, DISCORD_CLIENT_SECRET, DISCORD_GUILD_ID, DISCORD_ADMIN_ROLE_ID, GARAGE61_TOKEN]
+itl_vault_env: [SECRET_KEY, DISCORD_BOT_TOKEN, GITHUB_ISSUES_TOKEN, DISCORD_CLIENT_ID, DISCORD_CLIENT_SECRET, DISCORD_GUILD_ID, DISCORD_ADMIN_ROLE_ID, GARAGE61_TOKEN, ANTHROPIC_API_KEY]
 itl_vault_mumble: [MUMBLE_ICE_SECRET, MUMBLE_SERVER_PASSWORD]
 itl_env_overrides: {}               # plain KEY: value pairs written to the .env (e.g. DISCORD_BOT_ENABLED: "true")
 # One-click Windows agent: the exe the app serves inside each driver's personal zip. Built by the app repo's agent-exe
