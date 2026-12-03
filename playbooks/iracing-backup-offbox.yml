@@ -1,0 +1,54 @@
+---
+# Nightly off-box copy of iRacing prod DB backups: saturn PULLS from LXC 106 (read-only rrsync key) into /export/backups.
+# Never --delete: a bad/empty source can't erase good copies. Alerts (non-zero exit + journal) if newest copy is stale/tiny.
+- name: iRacing prod backups -> saturn
+  hosts: omv
+  become: true
+  vars:
+    ib_src_host: 10.20.0.162
+    ib_src_dir: /var/backups/iracing-team-manager
+    ib_dest: /export/backups/iracing-tms-prod
+    ib_key: /root/.ssh/iracing_backup_ed25519
+    ib_keep_days: 180
+  tasks:
+    - name: Dedicated key
+      ansible.builtin.command: ssh-keygen -q -t ed25519 -N "" -C saturn-iracing-backup-pull -f {{ ib_key }}
+      args: {creates: "{{ ib_key }}"}
+    - name: Read public key
+      ansible.builtin.slurp: {src: "{{ ib_key }}.pub"}
+      register: ib_pub
+    - name: Authorize it on LXC 106, read-only and restricted to the backup dir
+      ansible.posix.authorized_key:
+        user: root
+        key: "{{ ib_pub.content | b64decode }}"
+        key_options: 'command="/bin/rrsync -ro {{ ib_src_dir }}",restrict'
+        comment: saturn-iracing-backup-pull
+      delegate_to: lxc106-iracing-prod
+    - name: Dest dir
+      ansible.builtin.file: {path: "{{ ib_dest }}", state: directory, mode: "0750"}
+    - name: Pull script
+      ansible.builtin.copy:
+        dest: /usr/local/sbin/iracing-prod-backup-pull
+        mode: "0750"
+        content: |
+          #!/bin/bash
+          set -euo pipefail
+          rsync -a --ignore-existing -e "ssh -i {{ ib_key }} -o BatchMode=yes -o StrictHostKeyChecking=accept-new" \
+            root@{{ ib_src_host }}:/ "{{ ib_dest }}/"
+          find "{{ ib_dest }}" -name 'db_*.sql.gz' -mtime +{{ ib_keep_days }} -delete
+          f=$(ls -t "{{ ib_dest }}"/db_*.sql.gz | head -1)
+          [ -n "$f" ] && [ $(( $(date +%s) - $(stat -c %Y "$f") )) -lt 90000 ] && [ "$(stat -c %s "$f")" -gt 50000 ] && gzip -t "$f" \
+            || { echo "BAD/STALE newest offbox backup: ${f:-none}" >&2; exit 1; }
+          echo "ok $f ($(ls "{{ ib_dest }}"/db_*.sql.gz | wc -l) copies)"
+    - name: Service
+      ansible.builtin.copy:
+        dest: /etc/systemd/system/iracing-prod-backup-pull.service
+        content: "[Unit]\nDescription=Pull iRacing prod DB backups\nAfter=network-online.target\n[Service]\nType=oneshot\nExecStart=/usr/local/sbin/iracing-prod-backup-pull\n"
+        mode: "0644"
+    - name: Timer
+      ansible.builtin.copy:
+        dest: /etc/systemd/system/iracing-prod-backup-pull.timer
+        content: "[Unit]\nDescription=Nightly iRacing prod backup pull\n[Timer]\nOnCalendar=*-*-* 04:30:00\nPersistent=true\n[Install]\nWantedBy=timers.target\n"
+        mode: "0644"
+    - name: Enable
+      ansible.builtin.systemd: {name: iracing-prod-backup-pull.timer, enabled: true, state: started, daemon_reload: true}
