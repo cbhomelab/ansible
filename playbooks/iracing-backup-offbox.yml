@@ -39,6 +39,8 @@
           f=$(ls -t "{{ ib_dest }}"/db_*.sql.gz | head -1)
           [ -n "$f" ] && [ $(( $(date +%s) - $(stat -c %Y "$f") )) -lt 90000 ] && [ "$(stat -c %s "$f")" -gt 50000 ] && gzip -t "$f" \
             || { echo "BAD/STALE newest offbox backup: ${f:-none}" >&2; exit 1; }
+          P=/var/lib/node_exporter/textfile/iracing_prod_backup.prom; T=$(mktemp "$P.XXXX")
+          printf '# TYPE iracing_prod_backup_last_success_timestamp_seconds gauge\niracing_prod_backup_last_success_timestamp_seconds %s\n' "$(stat -c %Y "$f")" > "$T"; chmod 644 "$T"; mv "$T" "$P"
           echo "ok $f ($(ls "{{ ib_dest }}"/db_*.sql.gz | wc -l) copies)"
     - name: Service
       ansible.builtin.copy:

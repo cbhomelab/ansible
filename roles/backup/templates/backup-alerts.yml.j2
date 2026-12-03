@@ -21,6 +21,16 @@ groups:
         for: 1h
         labels: {severity: warning}
         annotations: {summary: "borg '{{ '{{' }} $labels.target {{ '}}' }}' has not passed a full verify in 45 days"}
+      - alert: IracingProdBackupStale
+        expr: time() - iracing_prod_backup_last_success_timestamp_seconds > 36 * 3600
+        for: 15m
+        labels: {severity: critical}
+        annotations: {summary: "iRacing prod DB backup copy on saturn is missing, stale (>36h), or the nightly pull failed"}
+      - alert: IracingProdBackupMetricMissing
+        expr: absent(iracing_prod_backup_last_success_timestamp_seconds)
+        for: 1h
+        labels: {severity: critical}
+        annotations: {summary: "No iRacing prod backup-pull metric (timer never ran or textfile collector broken)"}
       - alert: VzdumpBackupStale
         expr: time() - homelab_backup_last_success_timestamp_seconds{kind="vzdump"} > 9 * 86400
         for: 15m
