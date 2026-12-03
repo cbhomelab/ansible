@@ -19,6 +19,7 @@ itl_env_overrides: {}               # plain KEY: value pairs written to the .env
 # One-click Windows agent: the exe the app serves inside each driver's personal zip. Built by the app repo's agent-exe
 # workflow (or by hand) and published as a release asset; fetched on the controller with `gh`, then copied to the guest.
 itl_agent_exe: false
+itl_group: itm-dev
 itl_agent_release_tag: "agent-{{ itl_branch }}"
 # Read-only Forgejo deploy key so the guest's checkout can `git fetch` the private repo (dev only; prod ships no git).
 itl_deploy_key: false
