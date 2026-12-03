@@ -4,11 +4,24 @@
 access_control_disable_password_auth: true
 
 # monitoring_agents (t_07bcd212): NPM/openresty logs (world-readable).
+# Redact credentials that clients put in query strings (Jellyfin web sends
+# ?ApiKey=<session token> on its websocket) before they reach Loki.
+monitoring_agents_promtail_pipeline_stages:
+  - replace:
+      expression: '(?i)((?:api_?key|token|access_token)=)([^&\s"]+)'
+      replace: '${1}REDACTED'
 monitoring_agents_promtail_jobs:
   - app: npm-access
     paths: ["/data/logs/*_access.log"]
   - app: npm-error
     paths: ["/data/logs/*_error.log"]
+    pipeline_stages:
+      - replace:
+          expression: '(?i)((?:api_?key|token|access_token)=)([^&\s"]+)'
+          replace: '${1}REDACTED'
+      # Jellyfin websocket idle timeouts - harmless
+      - drop:
+          expression: 'recv\(\) failed \(110: Connection timed out\) while proxying upgraded connection'
 system_baseline_tailscale_enabled: true
 
 # Guest backup freshness metric (roles/npm|forgejo write here; alerted in backup-alerts.yml)

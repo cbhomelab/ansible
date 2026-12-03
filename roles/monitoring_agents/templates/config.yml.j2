@@ -25,4 +25,9 @@ scrape_configs:
 {% endfor %}
           __path__: "{{ p }}"
 {% endfor %}
+{% set _stages = j.pipeline_stages | default(monitoring_agents_promtail_pipeline_stages) %}
+{% if _stages %}
+    pipeline_stages:
+{{ _stages | to_nice_yaml(indent=2) | indent(6, true) }}
+{% endif %}
 {% endfor %}

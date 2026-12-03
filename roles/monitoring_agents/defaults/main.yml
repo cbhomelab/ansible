@@ -57,5 +57,8 @@ monitoring_agents_promtail_job_label: applogs
 #   extra_labels: optional dict of additional static labels
 # Empty list => role does nothing (no point running an idle agent).
 monitoring_agents_promtail_jobs: []
+#   pipeline_stages: optional per-job list of Promtail pipeline stages (overrides the default below)
+# Default pipeline stages applied to every job without its own. Empty = none.
+monitoring_agents_promtail_pipeline_stages: []
 # Optional textfile collector dir (empty = disabled). Other roles drop *.prom files here.
 monitoring_agents_node_exporter_textfile_dir: ""
