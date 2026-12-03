@@ -88,7 +88,7 @@ Neptune is excluded from automatic baseline patching on purpose. lxc103
 | lxc104 Glance | `glance` | pinned v0.8.4, update path with rollback |
 | saturn Glance (Docker) | `glance_dashboard` | pages in `files/config/*.yml`, hot-reloaded; secrets stay in appdata `.env` |
 | saturn app configs (loki, promtail, pve-exporter, ddns, epgo, frigate, ytdl-sub) | `appdata_configs` | plain files + templates; secrets from untracked `appdata/.config-secrets.json` |
-| saturn iRacing Team Manager (prod .162 / dev .163) | `iracing_tms_docker` | compose stacks on saturn, own Postgres 16 each, nightly `pg_dump`; LXC 106/111 on neptune retired |
+| iRacing Team Manager (prod LXC 106 / dev LXC 130) | `iracing_tms_lxc` (`playbooks/iracing-tms-lxc.yml`) | native installs; the saturn Docker stacks were retired Dec 2026 (data dirs kept under saturn iracing-tms-{prod,dev}*, plus FINAL dumps) |
 | lxc107 UniFi | `unifi_controller` | pinned 8.0.24, update with rollback |
 | lxc108 Pi-hole | `pihole` | v6, declarative, update via `--tags update` |
 | lxc110 Forgejo | `forgejo` | 10.20.0.50, pinned binary, SQLite, nightly dump |
