@@ -36,5 +36,6 @@
     itl_env_overrides:
       DISCORD_BOT_ENABLED: "true"
       SCHEDULER_ENABLED: "true"
+      TEAM_SITE_DOMAIN: fast-racing.org   # team sites live at <slug>.fast-racing.org (explicit NPM host + DNS record per team)
       DISCORD_OAUTH_REDIRECT_URI: https://teams.fast-racing.org/auth/discord/callback
   roles: [iracing_tms_lxc]
