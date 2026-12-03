@@ -16,6 +16,7 @@
       SCHEDULER_ENABLED: "true"
       SCHEDULER_SYNC_EVENTS: "true"
       SCRAPER_REQUEST_DELAY: "2"
+      USE_STATIC_JSON: "true"       # read data/json (rain/lights/AI correct) instead of the SimRacerHub scraper
       TEAM_SITE_DOMAIN: fast-racing.org
       TEAM_SITE_SUFFIX: "-dev"      # team sites live at <slug>-dev.fast-racing.org (explicit NPM host + DNS record per team)
       DISCORD_OAUTH_REDIRECT_URI: https://teams-dev.fast-racing.org/auth/discord/callback
