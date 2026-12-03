@@ -3,6 +3,16 @@
   ansible.builtin.stat: {path: /etc/systemd/system/iracing-team-manager.service}
   register: itl_installed
 
+# Data guard: every run snapshots row counts of the tables users create data in (registrations, drivers, teams) and
+# fails the play if any shrinks, or if the newest DB backup is missing/tiny. Registrations were once "lost" because a
+# stale copy answered on the prod IP; this makes silent data loss and silent backup failure loud.
+- name: Data guard - row counts before
+  when: itl_installed.stat.exists
+  ansible.builtin.shell: |
+    su postgres -c "psql iracing_tms -Atc \"select 'drivers',count(*) from drivers union all select 'team_drivers',count(*) from team_drivers union all select 'event_availability',count(*) from event_availability union all select 'event_team_drivers',count(*) from event_team_drivers union all select 'event_teams',count(*) from event_teams union all select 'users',count(*) from users union all select 'event_parameters',count(*) from event_parameters\""
+  register: itl_guard_before
+  changed_when: false
+
 - name: Secrets from Bitwarden
   ansible.builtin.set_fact:
     itl_secrets: "{{ itl_secrets | default({}) | combine({item: (lookup('community.general.bitwarden', itl_vault_prefix ~ '/' ~ item, field='password') | first | default('', true))}) }}"
@@ -192,4 +202,27 @@
   retries: 20
   delay: 5
   until: itl_health.status == 200
+  changed_when: false
+
+- name: Data guard - row counts after
+  when: itl_installed.stat.exists
+  ansible.builtin.shell: "{{ itl_guard_before.cmd }}"
+  register: itl_guard_after
+  changed_when: false
+
+- name: Data guard - no guarded table may shrink during a deploy
+  when: itl_installed.stat.exists
+  vars:
+    b: "{{ dict(itl_guard_before.stdout_lines | map('split', '|') | list) }}"
+    a: "{{ dict(itl_guard_after.stdout_lines | map('split', '|') | list) }}"
+  ansible.builtin.assert:
+    that: "(a[item] | int) >= (b[item] | int)"
+    fail_msg: "DATA LOSS during deploy: {{ item }} went {{ b[item] }} -> {{ a[item] }}. Restore from /var/backups/iracing-team-manager."
+  loop: "{{ b.keys() | list }}"
+
+- name: Data guard - newest DB backup is recent and not tiny
+  ansible.builtin.shell: |
+    f=$(ls -t /var/backups/iracing-team-manager/db_*.sql.gz | head -1)
+    [ -n "$f" ] && [ $(( $(date +%s) - $(stat -c %Y "$f") )) -lt 90000 ] && [ "$(stat -c %s "$f")" -gt 50000 ] && gzip -t "$f" && echo "ok $f" || { echo "BAD BACKUP: $f"; exit 1; }
+  register: itl_guard_backup
   changed_when: false
