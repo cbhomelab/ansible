@@ -13,3 +13,6 @@ windows_baseline_apollo_hooks_enabled: true
 # Extra per-host packages.
 windows_baseline_winget_packages:
   - Anthropic.Claude
+windows_baseline_user_controlled_services:
+  - ApolloService
+  - InputLeap

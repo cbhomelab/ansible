@@ -145,3 +145,4 @@ windows_baseline_vlan_physical_adapter: "Ethernet"
 # Interface metric for the tagged vNICs: keeps the default route on the untagged LAN.
 windows_baseline_vlan_extra_metric: 500
 windows_baseline_vlan_adapters: []   # [{name: MGMT, id: 2, mac: "00155D001100"}, ...]  (mac pins the vNIC for Kea reservations)
+windows_baseline_user_controlled_services: []

@@ -27,3 +27,7 @@
 - name: VLAN trunk (Hyper-V vSwitch + tagged host vNICs)
   ansible.builtin.import_tasks: vlans.yml
   tags: [vlans]
+
+- name: Service ACLs for Mode Switch
+  ansible.builtin.import_tasks: service_acl.yml
+  tags: [service_acl]

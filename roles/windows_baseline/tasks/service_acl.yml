@@ -1,0 +1,22 @@
+---
+# Let the interactive (non-elevated) user start/stop selected services so the
+# Mode Switch GUI can stop them without UAC. Adds RP/WP/DT to the IU ACE.
+- name: Grant interactive users start/stop on mode-switch services
+  ansible.windows.win_powershell:
+    parameters:
+      Services: "{{ windows_baseline_user_controlled_services }}"
+    script: |
+      param([string[]]$Services)
+      $Ansible.Changed = $false
+      foreach ($s in $Services) {
+        if (-not (Get-Service -Name $s -ErrorAction SilentlyContinue)) { continue }
+        $sd = (& sc.exe sdshow $s | Where-Object { $_ -match '^D:' }) -join ''
+        if ($sd -match '\(A;;[A-Z]*RPWPDT[A-Z]*;;;IU\)') { continue }
+        if ($sd -notmatch '\(A;;([A-Z]+);;;IU\)') { continue }
+        $new = $sd -replace '\(A;;([A-Z]+);;;IU\)', '(A;;CCLCSWRPWPDTLOCRRC;;;IU)'
+        & sc.exe sdset $s $new | Out-Null
+        if ($LASTEXITCODE -ne 0) { throw "sdset failed for $s" }
+        $Ansible.Changed = $true
+      }
+  when: windows_baseline_user_controlled_services | length > 0
+  tags: [service_acl]
