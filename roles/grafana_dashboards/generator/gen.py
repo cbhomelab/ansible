@@ -333,6 +333,8 @@ NOISE = [
     r"\[resolver\] failed to query external DNS",  # docker DNS probe timeouts to 1.1.1.1
     r"Fontconfig error",                              # containers w/o font cache, cosmetic
     r"jq: error \(at <stdin>:0\): Cannot iterate over null",  # lidarr-hunter script when 0 cutoff albums
+    r"\.bash: jq: error: writing output failed: Broken pipe",  # lidarr extended scripts: `jq | head -n1` closes pipe early, harmless
+    r"Error in The Open Movie Database for",  # jellyfin: OMDb returns malformed JSON per-episode, upstream, retried next refresh
     r"TaskCanceledException|End of inner exception stack trace|FfmpegException: ffmpeg image extraction timed out",  # jellyfin: 10s thumbnail-extract timeout during scans, falls back automatically
     r"Error in (Screen Grabber|Embedded Image Extractor|TheAudioDB|Fanart)",  # jellyfin metadata providers: bad frames / upstream 5xx, per-item
     r"Error NTP client|Failed to receive data from NTP",  # pihole LXC cannot set time, host NTP is handled elsewhere
