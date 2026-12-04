@@ -334,7 +334,7 @@ NOISE = [
     r"Fontconfig error",                              # containers w/o font cache, cosmetic
     r"jq: error \(at <stdin>:0\): Cannot iterate over null",  # lidarr-hunter script when 0 cutoff albums
     r"TaskCanceledException|End of inner exception stack trace|FfmpegException: ffmpeg image extraction timed out",  # jellyfin: 10s thumbnail-extract timeout during scans, falls back automatically
-    r"Error in (Screen Grabber|Embedded Image Extractor|MusicBrainz|TheAudioDB|Fanart)",  # jellyfin metadata providers: bad frames / upstream 5xx, per-item
+    r"Error in (Screen Grabber|Embedded Image Extractor|TheAudioDB|Fanart)",  # jellyfin metadata providers: bad frames / upstream 5xx, per-item
     r"Error NTP client|Failed to receive data from NTP",  # pihole LXC cannot set time, host NTP is handled elsewhere
 ]
 ERR = '{service_name=~".+", service_name!~"loki|grafana|promtail"} |~ "(?i)\\\\b(error|exception|fatal)\\\\b"' + "".join(' !~ `%s`' % n for n in NOISE)
