@@ -2,3 +2,10 @@
 # Password auth disabled once christian's + hermes' key logins were
 # verified end-to-end on this host (t_94d8a27c, 2026-11-12).
 access_control_disable_password_auth: true
+
+# Tdarr QSV node (LXC 140), role tdarr_node
+tdarr_node_vmid: 140
+tdarr_node_hostname: tdarr-node-neptune
+tdarr_node_name: neptune-qsv
+tdarr_node_ip: 10.20.0.57
+tdarr_node_template: "local:vztmpl/debian-13-standard_13.1-2_amd64.tar.zst"

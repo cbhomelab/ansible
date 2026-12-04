@@ -1,0 +1,16 @@
+[Unit]
+Description=Tdarr Node ({{ tdarr_node_name }})
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+WorkingDirectory=/opt/tdarr
+Environment=serverIP={{ tdarr_node_server_ip }} serverPort=8266 nodeName={{ tdarr_node_name }}
+Environment=LIBVA_DRIVER_NAME=iHD
+ExecStart=/opt/tdarr/Tdarr_Node
+Restart=always
+RestartSec=10
+Nice=10
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,9 @@
+---
+# Tdarr iGPU (QSV/VAAPI) nodes in LXCs on neptune (CT 140) and jupiter (CT 141).
+#   ansible-playbook playbooks/tdarr-nodes.yml [--limit neptune]
+# Also keeps node versions in step with the server (imported by compose.yml / compose-update.yml).
+- name: Tdarr iGPU nodes
+  hosts: neptune,jupiter
+  gather_facts: false
+  become: true
+  roles: [tdarr_node]

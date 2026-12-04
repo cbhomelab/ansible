@@ -1,0 +1,178 @@
+---
+- name: Read the SMB credentials on the controller
+  ansible.builtin.set_fact:
+    _tdarr_smb_user: "{{ lookup('file', tdarr_node_env_file) | regex_search('(?m)^SMB_USER=(.*)$', '\\1') | first }}"
+    _tdarr_smb_pass: "{{ lookup('file', tdarr_node_env_file) | regex_search('(?m)^SMB_PASS=(.*)$', '\\1') | first }}"
+  no_log: true
+  delegate_to: localhost
+  become: false
+
+- name: Read the Tdarr server version
+  ansible.builtin.uri:
+    url: "{{ tdarr_node_status_url }}"
+    return_content: true
+  register: _tdarr_status
+  delegate_to: localhost
+  become: false
+  retries: 3
+  delay: 5
+  until: _tdarr_status.status == 200
+
+- name: Host - cifs-utils
+  ansible.builtin.apt:
+    name: cifs-utils
+    state: present
+
+- name: Host - SMB credentials file
+  ansible.builtin.copy:
+    dest: "{{ tdarr_node_creds_file }}"
+    content: "username={{ _tdarr_smb_user }}\npassword={{ _tdarr_smb_pass }}\n"
+    mode: "0600"
+  no_log: true
+
+- name: Host - media share mounted (uid/gid 100000 = root of the unprivileged CT)
+  ansible.posix.mount:
+    path: "{{ tdarr_node_mountpoint }}"
+    src: "//{{ tdarr_node_smb_host }}/{{ tdarr_node_smb_share }}"
+    fstype: cifs
+    opts: "credentials={{ tdarr_node_creds_file }},uid=100000,gid=100000,file_mode=0664,dir_mode=0775,vers=3.1.1,_netdev,nofail,x-systemd.automount,x-systemd.idle-timeout=0"
+    state: present
+  register: _tdarr_fstab
+
+- name: Host - reload systemd and start the automount
+  ansible.builtin.systemd:
+    daemon_reload: true
+    name: "{{ tdarr_node_mountpoint | regex_replace('^/', '') | regex_replace('-', '\\\\x2d') | regex_replace('/', '-') }}.automount"
+    state: started
+  when: _tdarr_fstab is changed
+
+- name: Guest - does the CT exist?
+  ansible.builtin.command: pct status {{ tdarr_node_vmid }}
+  register: _tdarr_ct
+  failed_when: false
+  changed_when: false
+  check_mode: false
+
+- name: Guest - create (stopped)
+  ansible.builtin.command: >-
+    pct create {{ tdarr_node_vmid }} {{ tdarr_node_template }}
+    --hostname {{ tdarr_node_hostname }} --cores {{ tdarr_node_cores }} --memory {{ tdarr_node_memory }} --swap 0
+    --rootfs {{ tdarr_node_disk }} --unprivileged 1 --onboot 1 --tags ansible;tdarr
+    --net0 name=eth0,bridge=vmbr0,gw={{ tdarr_node_gw }},ip={{ tdarr_node_ip }}/24
+    --nameserver {{ tdarr_node_dns }}
+    --ssh-public-keys /root/.ssh/authorized_keys
+  when: _tdarr_ct.rc != 0
+  register: _tdarr_created
+
+- name: Guest - config
+  ansible.builtin.command: pct config {{ tdarr_node_vmid }}
+  register: _tdarr_cfg
+  changed_when: false
+  check_mode: false
+
+- name: Guest - GPU render node passthrough
+  ansible.builtin.command: pct set {{ tdarr_node_vmid }} --dev0 /dev/dri/renderD128,gid={{ tdarr_node_render_gid }}
+  when: "('dev0: /dev/dri/renderD128,gid=' ~ tdarr_node_render_gid) not in _tdarr_cfg.stdout"
+
+- name: Guest - media bind mount
+  ansible.builtin.command: pct set {{ tdarr_node_vmid }} --mp0 {{ tdarr_node_mountpoint }},mp=/media
+  when: "('mp0: ' ~ tdarr_node_mountpoint ~ ',mp=/media') not in _tdarr_cfg.stdout"
+  register: _tdarr_mp
+
+- name: Guest - running (restart once if the passthrough/mount just changed)
+  ansible.builtin.shell: |
+    s=$(pct status {{ tdarr_node_vmid }} | awk '{print $2}')
+    if [ "$s" = running ] && [ "{{ (_tdarr_mp is changed) | lower }}" = true ]; then pct reboot {{ tdarr_node_vmid }}; echo changed
+    elif [ "$s" != running ]; then pct start {{ tdarr_node_vmid }}; echo changed; fi
+  register: _tdarr_start
+  changed_when: "'changed' in _tdarr_start.stdout"
+
+- name: Guest - wait for exec
+  ansible.builtin.command: pct exec {{ tdarr_node_vmid }} -- true
+  register: _tdarr_up
+  retries: 15
+  delay: 2
+  until: _tdarr_up.rc == 0
+  changed_when: false
+
+- name: Guest - render gid matches the passthrough gid
+  ansible.builtin.command: pct exec {{ tdarr_node_vmid }} -- getent group render
+  register: _tdarr_render
+  changed_when: false
+  failed_when: (':' ~ tdarr_node_render_gid ~ ':') not in _tdarr_render.stdout
+
+- name: Guest - sources already carry non-free?
+  ansible.builtin.shell: pct exec {{ tdarr_node_vmid }} -- grep -c 'non-free-firmware' /etc/apt/sources.list.d/debian.sources
+  register: _tdarr_nf
+  failed_when: false
+  changed_when: false
+  check_mode: false
+
+- name: Guest - enable non-free and refresh apt
+  ansible.builtin.shell: |
+    pct exec {{ tdarr_node_vmid }} -- sed -i 's/^Components: .*/Components: main contrib non-free non-free-firmware/' /etc/apt/sources.list.d/debian.sources
+    pct exec {{ tdarr_node_vmid }} -- apt-get update -qq
+  when: _tdarr_nf.stdout | trim != '2'
+
+- name: Guest - packages (iHD driver, VPL runtime, tools)
+  ansible.builtin.shell: |
+    out=$(pct exec {{ tdarr_node_vmid }} -- env DEBIAN_FRONTEND=noninteractive apt-get install -y intel-media-va-driver-non-free vainfo libva-drm2 libmfx-gen1.2 libvpl2 unzip curl ca-certificates 2>&1)
+    echo "$out" | grep -q '0 newly installed' || echo changed
+  register: _tdarr_pkgs
+  changed_when: "'changed' in _tdarr_pkgs.stdout"
+
+- name: Guest - installed node version
+  ansible.builtin.command: pct exec {{ tdarr_node_vmid }} -- cat /opt/tdarr/.version
+  register: _tdarr_ver
+  failed_when: false
+  changed_when: false
+  check_mode: false
+
+- name: Guest - install/upgrade Tdarr node {{ _tdarr_status.json.version }}
+  ansible.builtin.shell: |
+    set -e
+    V={{ _tdarr_status.json.version }}
+    pct exec {{ tdarr_node_vmid }} -- systemctl stop tdarr-node 2>/dev/null || true
+    pct exec {{ tdarr_node_vmid }} -- bash -c "mkdir -p /opt/tdarr && cd /opt/tdarr && curl -sSfL -o Tdarr_Node.zip https://storage.tdarr.io/versions/$V/linux_x64/Tdarr_Node.zip && unzip -q -o Tdarr_Node.zip && rm Tdarr_Node.zip && chmod +x Tdarr_Node && echo $V > .version"
+  when: _tdarr_ver.stdout | trim != _tdarr_status.json.version
+  register: _tdarr_inst
+
+- name: Host - render the unit file
+  ansible.builtin.template:
+    src: tdarr-node.service.j2
+    dest: "/var/lib/tdarr-node-{{ tdarr_node_vmid }}.service"
+    mode: "0644"
+
+- name: Guest - systemd unit
+  ansible.builtin.shell: |
+    src=/var/lib/tdarr-node-{{ tdarr_node_vmid }}.service
+    if ! pct exec {{ tdarr_node_vmid }} -- cat /etc/systemd/system/tdarr-node.service 2>/dev/null | cmp -s - "$src"; then
+      pct push {{ tdarr_node_vmid }} "$src" /etc/systemd/system/tdarr-node.service && echo changed
+    fi
+  register: _tdarr_unit
+  changed_when: "'changed' in _tdarr_unit.stdout"
+
+- name: Guest - enable and (re)start the node
+  ansible.builtin.shell: |
+    pct exec {{ tdarr_node_vmid }} -- systemctl daemon-reload
+    pct exec {{ tdarr_node_vmid }} -- systemctl enable tdarr-node >/dev/null 2>&1
+    {% if _tdarr_inst is changed or _tdarr_unit is changed %}pct exec {{ tdarr_node_vmid }} -- systemctl restart tdarr-node; echo changed
+    {% else %}pct exec {{ tdarr_node_vmid }} -- systemctl is-active tdarr-node >/dev/null || { pct exec {{ tdarr_node_vmid }} -- systemctl start tdarr-node; echo changed; }{% endif %}
+  register: _tdarr_svc
+  changed_when: "'changed' in _tdarr_svc.stdout"
+
+- name: Guest - protection (blocks accidental delete)
+  ansible.builtin.command: pct set {{ tdarr_node_vmid }} --protection 1
+  when: "'protection: 1' not in _tdarr_cfg.stdout"
+
+- name: Server - set the node's GPU worker limit to {{ tdarr_node_gpu_workers }}
+  ansible.builtin.script:
+    cmd: "set-worker-limit.sh {{ tdarr_node_name }} {{ tdarr_node_gpu_workers }}"
+  args:
+    executable: /bin/bash
+  delegate_to: "{{ tdarr_node_saturn_host }}"
+  register: _tdarr_limit
+  retries: 6
+  delay: 10
+  until: _tdarr_limit.rc == 0
+  changed_when: "'CHANGED' in _tdarr_limit.stdout"

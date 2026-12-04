@@ -1,0 +1,22 @@
+---
+# Tdarr QSV/VAAPI node in an LXC on a Proxmox host (neptune, jupiter). Per-host values in host_vars.
+tdarr_node_vmid: 140
+tdarr_node_hostname: tdarr-node
+tdarr_node_name: "{{ inventory_hostname }}-qsv"
+tdarr_node_ip: ""            # e.g. 10.20.0.57 (outside the DHCP pool, not reserved; check Kea first)
+tdarr_node_gw: 10.20.0.1
+tdarr_node_dns: 10.20.0.8
+tdarr_node_cores: 4
+tdarr_node_memory: 4096
+tdarr_node_disk: "local-lvm:32"
+tdarr_node_template: "local:vztmpl/debian-13-standard_13.1-2_amd64.tar.zst"
+tdarr_node_render_gid: 992   # gid of `render` inside the Debian 13 template
+tdarr_node_gpu_workers: 1    # transcodegpu limit set on the server for this node
+tdarr_node_server_ip: 10.20.0.49
+tdarr_node_status_url: "http://{{ tdarr_node_server_ip }}:8265/api/v2/status"
+tdarr_node_smb_host: 10.20.0.2
+tdarr_node_smb_share: media
+tdarr_node_mountpoint: /mnt/saturn-media
+tdarr_node_creds_file: /root/.smb-tdarrnode
+tdarr_node_env_file: "{{ lookup('env', 'HOME') }}/.config/tdarr-node/env"   # SMB_USER / SMB_PASS on the controller
+tdarr_node_saturn_host: saturn

@@ -1,3 +1,10 @@
 ---
 backup_pve_config_dest: /mnt/pve/saturn-backups/jupiter-config
 backup_pve_config_schedule: "Sun *-*-* 04:15:00"
+
+# Tdarr QSV node (LXC 141), role tdarr_node
+tdarr_node_vmid: 141
+tdarr_node_hostname: tdarr-node-jupiter
+tdarr_node_name: jupiter-qsv
+tdarr_node_ip: 10.20.0.58
+tdarr_node_template: "local:vztmpl/debian-13-standard_13.6-1_amd64.tar.zst"
