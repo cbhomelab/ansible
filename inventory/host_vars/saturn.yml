@@ -2,3 +2,16 @@
 # Password auth disabled once christian's + hermes' key logins were
 # verified end-to-end on this host (t_94d8a27c, 2026-11-12).
 access_control_disable_password_auth: true
+
+# Stray Proxmox apt repo + kernels were removed by hand from saturn (Dec 2026);
+# they had no business on an OMV box and the trixie repo key was missing.
+# GRUB_DEFAULT was a numeric index, which shifts when kernels are removed, so
+# pin the running kernel (Debian 6.1.0-32) by menuentry id. 6.12.x is parked as
+# fallback (Coral gasket DKMS does not build on 6.12).
+system_baseline_absent_apt_sources:
+  - proxmox.sources
+  - pvekernel.list
+system_baseline_purge_package_regex:
+  - '^proxmox-'
+  - '^pve-headers'
+system_baseline_grub_default: gnulinux-6.1.0-32-amd64-advanced-4044eb92-058f-4f37-b23e-decc4a9b0ee5

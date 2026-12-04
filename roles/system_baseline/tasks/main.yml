@@ -118,3 +118,40 @@
       failed_when: system_baseline_uu_dry.rc != 0
       check_mode: false
       when: system_baseline_uu_conf is changed and not ansible_check_mode
+
+- name: Remove stray apt sources
+  ansible.builtin.file:
+    path: "/etc/apt/sources.list.d/{{ item }}"
+    state: absent
+  loop: "{{ system_baseline_absent_apt_sources }}"
+  when: system_baseline_enabled
+  tags: [apt_cleanup]
+
+- name: Purge stray packages
+  when: system_baseline_enabled and system_baseline_purge_package_regex | length > 0
+  tags: [apt_cleanup]
+  block:
+    - name: Gather package facts
+      ansible.builtin.package_facts:
+        manager: apt
+    - name: Work out installed packages to purge
+      ansible.builtin.set_fact:
+        system_baseline_purge_list: >-
+          {{ ansible_facts.packages.keys()
+             | select('match', system_baseline_purge_package_regex | join('|'))
+             | list }}
+    - name: Purge them
+      ansible.builtin.apt:
+        name: "{{ system_baseline_purge_list }}"
+        state: absent
+        purge: true
+      when: system_baseline_purge_list | length > 0
+
+- name: Pin GRUB default boot entry
+  ansible.builtin.lineinfile:
+    path: /etc/default/grub
+    regexp: '^GRUB_DEFAULT='
+    line: "GRUB_DEFAULT={{ system_baseline_grub_default }}"
+  notify: Update grub
+  when: system_baseline_enabled and system_baseline_grub_default | length > 0
+  tags: [grub]

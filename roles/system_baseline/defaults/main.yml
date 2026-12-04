@@ -36,3 +36,11 @@ system_baseline_tailscale_enabled: false
 system_baseline_tailscale_bw_item: tailscale-ansible-authkey
 system_baseline_tailscale_authkey: "{{ lookup('community.general.bitwarden', system_baseline_tailscale_bw_item, field='password') | first }}"
 system_baseline_tailscale_up_args: []
+
+# Stray-repo cleanup (opt-in per host; all empty = no-op).
+# apt source files to delete (under /etc/apt/sources.list.d), packages to purge
+# (regexes, anchored at the start, matched against installed package names), and a pinned GRUB default entry
+# (menuentry id; numeric indices shift when kernels are removed).
+system_baseline_absent_apt_sources: []
+system_baseline_purge_package_regex: []
+system_baseline_grub_default: ""
