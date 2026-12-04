@@ -1,0 +1,5 @@
+---
+- name: Jellyfin Intro Skipper plugin
+  hosts: omv
+  become: true
+  roles: [jellyfin_intro_skipper]

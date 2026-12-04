@@ -1,0 +1,10 @@
+---
+# Intro Skipper (intro-skipper/intro-skipper, 12.0 branch): chromaprint intro/credits detection
+# feeding Jellyfin's native Media Segments API (skip buttons). Runs on saturn (omv).
+# Pick version/md5/targetAbi from: curl -sL -A "Jellyfin-Server/<ver>" https://intro-skipper.org/manifest.json
+jellyfin_is_version: 12.0.8.0
+jellyfin_is_md5: 50d6b8545de89fd48bdfc855d604cb2d
+jellyfin_is_url: "https://github.com/intro-skipper/intro-skipper/releases/download/12.0/v{{ jellyfin_is_version }}/intro-skipper-v{{ jellyfin_is_version }}.zip"
+jellyfin_is_appdata: /srv/dev-disk-by-uuid-f09af9c4-de31-424e-a995-41147cfcbb0a/appdata/jellyfin
+jellyfin_is_uid: 1006
+jellyfin_is_gid: 100

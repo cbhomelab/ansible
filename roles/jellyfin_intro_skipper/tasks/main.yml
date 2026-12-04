@@ -1,0 +1,25 @@
+---
+- name: Plugin directory
+  ansible.builtin.file:
+    path: "{{ jellyfin_is_appdata }}/data/plugins/Intro Skipper_{{ jellyfin_is_version }}"
+    state: directory
+    owner: "{{ jellyfin_is_uid }}"
+    group: "{{ jellyfin_is_gid }}"
+    mode: "0770"
+
+- name: Download plugin zip (checksum pinned)
+  ansible.builtin.get_url:
+    url: "{{ jellyfin_is_url }}"
+    dest: "/tmp/jellyfin-intro-skipper-{{ jellyfin_is_version }}.zip"
+    checksum: "md5:{{ jellyfin_is_md5 }}"
+    mode: "0644"
+
+- name: Unpack plugin
+  ansible.builtin.unarchive:
+    src: "/tmp/jellyfin-intro-skipper-{{ jellyfin_is_version }}.zip"
+    dest: "{{ jellyfin_is_appdata }}/data/plugins/Intro Skipper_{{ jellyfin_is_version }}"
+    remote_src: true
+    owner: "{{ jellyfin_is_uid }}"
+    group: "{{ jellyfin_is_gid }}"
+    creates: "{{ jellyfin_is_appdata }}/data/plugins/Intro Skipper_{{ jellyfin_is_version }}/IntroSkipper.dll"
+  notify: Restart jellyfin

@@ -1,0 +1,4 @@
+---
+- name: Restart jellyfin
+  ansible.builtin.command: docker restart jellyfin
+  changed_when: true
