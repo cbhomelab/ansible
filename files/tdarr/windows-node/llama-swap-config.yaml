@@ -1,0 +1,33 @@
+healthCheckTimeout: 300
+logLevel: info
+startPort: 5800
+
+macros:
+  server: 'C:\llama-swap\bin\llama-server.exe'
+  common: "--host 127.0.0.1 --port ${PORT} -ngl all -b 2048 -ub 512 -t 6 -fa on --jinja --reasoning-format deepseek -c 16384 -ctk q8_0 -ctv q8_0 -np 1"
+
+models:
+  # Vision-capable general aux model (title, approval, mcp, vision).
+  "gemma4-12b":
+    ttl: 300
+    cmd: >
+      ${server} ${common}
+      -m C:\llama-swap\models\gemma-4-12b-it-qat-q4_0.gguf
+      --mmproj C:\llama-swap\models\mmproj-gemma-4-12b-it-qat-q4_0.gguf
+      --alias gemma4-12b --temp 1.0 --top-p 0.95 --top-k 64
+    proxy: http://127.0.0.1:${PORT}
+
+  # Fast text-only aux model. Qwen3.8-9B community distill (empero-ai).
+  "qwen38-9b":
+    ttl: 300
+    cmd: >
+      ${server} ${common}
+      -m C:\llama-swap\models\Qwen3.8-9B-Q5_K_M.gguf
+      --alias qwen38-9b --temp 0.6 --top-p 0.95 --top-k 20
+    proxy: http://127.0.0.1:${PORT}
+
+groups:
+  chat:
+    swap: true
+    exclusive: true
+    members: ["gemma4-12b", "qwen38-9b"]

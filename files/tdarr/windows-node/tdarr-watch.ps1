@@ -1,8 +1,11 @@
-# Stops the Tdarr node while iRacing is running; starts it otherwise (incl. at boot).
+# Stops the Tdarr node AND llama-swap (local LLM on :8080) while iRacing is running; starts both otherwise (incl. at boot).
 $iracing = 'iRacingSim64DX11','iRacingSim64DX12','iRacingSim64','iRacingUI'
 $nodeProcs = 'Tdarr_Node','Tdarr_Node_Rust','ffmpeg','ffprobe'
+$llmProcs = 'llama-swap','llama-server'
+$llmDir = 'C:\llama-swap'
 $log = 'C:\logs\tdarr-watch.log'
 function Log($m){ "$(Get-Date -Format s) $m" | Add-Content $log }
+function LlmUp { [bool](Get-Process -Name llama-swap -ErrorAction SilentlyContinue) }
 function NodeUp { [bool](Get-Process -Name Tdarr_Node -ErrorAction SilentlyContinue) }
 $wasRacing = $false
 Log 'watcher started'
@@ -13,12 +16,20 @@ while ($true) {
       Log 'iRacing running: stopping Tdarr node'
       Get-Process -Name $nodeProcs -ErrorAction SilentlyContinue | Stop-Process -Force
     }
+    if (Get-Process -Name $llmProcs -ErrorAction SilentlyContinue) {
+      Log 'iRacing running: stopping llama-swap'
+      Get-Process -Name $llmProcs -ErrorAction SilentlyContinue | Stop-Process -Force
+    }
   } else {
     if ($wasRacing) { Log 'iRacing closed: waiting 60s'; Start-Sleep 60; if (Get-Process -Name $iracing -ErrorAction SilentlyContinue) { continue } }
     if (-not (NodeUp)) {
       Log 'starting Tdarr node'
       Start-Process -FilePath 'C:\Tdarr_Node\run-tdarr-node.cmd' -WindowStyle Hidden
       Start-Sleep 30
+    }
+    if ((-not (LlmUp)) -and (Test-Path "$llmDir\llama-swap.exe")) {
+      Log 'starting llama-swap'
+      Start-Process -FilePath "$llmDir\llama-swap.exe" -ArgumentList '-config',"$llmDir\config.yaml",'-listen','0.0.0.0:8080' -WorkingDirectory $llmDir -WindowStyle Hidden -RedirectStandardOutput "$llmDir\llama-swap.out.log" -RedirectStandardError "$llmDir\llama-swap.err.log"
     }
   }
   $wasRacing = $racing
