@@ -1,0 +1,118 @@
+{
+ "uid": "errors-fleet",
+ "title": "Errors Across the Fleet",
+ "tags": [
+  "logs",
+  "errors"
+ ],
+ "timezone": "browser",
+ "schemaVersion": 39,
+ "version": 1,
+ "refresh": "30s",
+ "time": {
+  "from": "now-6h",
+  "to": "now"
+ },
+ "editable": true,
+ "graphTooltip": 1,
+ "templating": {
+  "list": []
+ },
+ "panels": [
+  {
+   "id": 2,
+   "type": "timeseries",
+   "title": "Error-pattern hits per service (5m)",
+   "datasource": {
+    "type": "loki",
+    "uid": "P8E80F9AEF21F6940"
+   },
+   "targets": [
+    {
+     "expr": "sum by (service_name) (count_over_time({service_name=~\".+\", service_name!~\"loki|grafana|promtail\"} |~ \"(?i)\\\\b(error|exception|fatal)\\\\b\" !~ `level=info|\\[Info\\]|\\[debug\\]|\\[Warning\\]|errors: 0` !~ `Invalid token\\. URL GET /socket` !~ `MetaBrainz\\.Common\\.HttpError|Error in TheTVDB|Series not found|Season not found|was not found, it may have been removed` !~ `Error in metadata saver` !~ `Unable to parse media info from file` !~ `ServerSideNotificationService|ProxyCheck|Indexer is disabled till` !~ `syslogin_perform_logout: logout\\(\\) returned an error` !~ `upstream timed out .* server: plex\\.cbhomelab\\.net` !~ `::WARNING::|::INFO::` !~ `error code: 52[0-9]` !~ `apparmor=\"DENIED\"` !~ `\\[resolver\\] failed to query external DNS` !~ `Fontconfig error` !~ `Error NTP client|Failed to receive data from NTP` [5m]))",
+     "refId": "A",
+     "datasource": {
+      "type": "loki",
+      "uid": "P8E80F9AEF21F6940"
+     },
+     "legendFormat": "{{service_name}}",
+     "queryType": "range"
+    }
+   ],
+   "gridPos": {
+    "h": 9,
+    "w": 24,
+    "x": 0,
+    "y": 0
+   },
+   "fieldConfig": {
+    "defaults": {
+     "custom": {
+      "fillOpacity": 15,
+      "lineWidth": 1,
+      "stacking": {
+       "mode": "normal"
+      }
+     },
+     "min": 0
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "table",
+     "placement": "bottom",
+     "calcs": [
+      "mean",
+      "max"
+     ]
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "description": "Noise patterns are filtered in roles/grafana_dashboards/generator/gen.py (NOISE list)."
+  },
+  {
+   "id": 3,
+   "type": "logs",
+   "title": "Matching log lines",
+   "datasource": {
+    "type": "loki",
+    "uid": "P8E80F9AEF21F6940"
+   },
+   "targets": [
+    {
+     "expr": "{service_name=~\".+\", service_name!~\"loki|grafana|promtail\"} |~ \"(?i)\\\\b(error|exception|fatal)\\\\b\" !~ `level=info|\\[Info\\]|\\[debug\\]|\\[Warning\\]|errors: 0` !~ `Invalid token\\. URL GET /socket` !~ `MetaBrainz\\.Common\\.HttpError|Error in TheTVDB|Series not found|Season not found|was not found, it may have been removed` !~ `Error in metadata saver` !~ `Unable to parse media info from file` !~ `ServerSideNotificationService|ProxyCheck|Indexer is disabled till` !~ `syslogin_perform_logout: logout\\(\\) returned an error` !~ `upstream timed out .* server: plex\\.cbhomelab\\.net` !~ `::WARNING::|::INFO::` !~ `error code: 52[0-9]` !~ `apparmor=\"DENIED\"` !~ `\\[resolver\\] failed to query external DNS` !~ `Fontconfig error` !~ `Error NTP client|Failed to receive data from NTP`",
+     "refId": "A",
+     "datasource": {
+      "type": "loki",
+      "uid": "P8E80F9AEF21F6940"
+     },
+     "legendFormat": ""
+    }
+   ],
+   "gridPos": {
+    "h": 16,
+    "w": 24,
+    "x": 0,
+    "y": 9
+   },
+   "fieldConfig": {
+    "defaults": {},
+    "overrides": []
+   },
+   "options": {
+    "showTime": true,
+    "wrapLogMessage": true,
+    "sortOrder": "Descending",
+    "enableLogDetails": true,
+    "dedupStrategy": "none"
+   }
+  }
+ ],
+ "annotations": {
+  "list": []
+ }
+}

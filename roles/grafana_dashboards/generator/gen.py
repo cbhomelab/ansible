@@ -314,4 +314,29 @@ d.ts("UniFi host log volume by app", [('sum by(app)(count_over_time({host="unifi
 d.logs("UniFi warnings / errors", '{host="unifi"} |~ "(?i)(error|warn)" != "PageNotFound"', h=8)
 d.logs("Tailscale", '{app="tailscaled"}', h=7)
 d.save()
+
+# ---------------------------------------------------------------- Errors (fleet)
+# Every pattern excluded below is understood noise (reason in comment); keep this list
+# honest: anything that is a real fault must NOT be added here.
+NOISE = [
+    r"level=info|\[Info\]|\[debug\]|\[Warning\]|errors: 0",  # severity tagged lower than error / "error" only in text
+    r"Invalid token\. URL GET /socket",               # jellyfin stale client websockets
+    r"MetaBrainz\.Common\.HttpError|Error in TheTVDB|Series not found|Season not found|was not found, it may have been removed",  # upstream metadata providers
+    r"Error in metadata saver",                         # jellyfin, follows provider failures
+    r"Unable to parse media info from file",            # arr probing odd files, per-file, self-healing
+    r"ServerSideNotificationService|ProxyCheck|Indexer is disabled till",  # arr upstream/indexer throttling
+    r"syslogin_perform_logout: logout\(\) returned an error",  # sshd on LXC, harmless
+    r"upstream timed out .* server: plex\.cbhomelab\.net",  # NPM: remote Plex client went away mid-stream
+    r"::WARNING::|::INFO::",                          # sabnzbd severity-tagged non-error lines
+    r"error code: 52[0-9]",                            # servarr.com upstream 5xx blips
+    r'apparmor="DENIED"',                            # LXC systemd sandbox mount denials (benign)
+    r"\[resolver\] failed to query external DNS",  # docker DNS probe timeouts to 1.1.1.1
+    r"Fontconfig error",                              # containers w/o font cache, cosmetic
+    r"Error NTP client|Failed to receive data from NTP",  # pihole LXC cannot set time, host NTP is handled elsewhere
+]
+ERR = '{service_name=~".+", service_name!~"loki|grafana|promtail"} |~ "(?i)\\\\b(error|exception|fatal)\\\\b"' + "".join(' !~ `%s`' % n for n in NOISE)
+d = D("errors-fleet", "Errors Across the Fleet", ["logs", "errors"], [])
+d.ts("Error-pattern hits per service (5m)", [(f'sum by (service_name) (count_over_time({ERR} [5m]))', "{{service_name}}")], ds=LOKI, stack=True, w=24, h=9, desc="Noise patterns are filtered in roles/grafana_dashboards/generator/gen.py (NOISE list).")
+d.logs("Matching log lines", ERR, h=16)
+d.save()
 print("ok")
