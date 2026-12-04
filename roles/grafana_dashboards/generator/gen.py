@@ -332,6 +332,7 @@ NOISE = [
     r'apparmor="DENIED"',                            # LXC systemd sandbox mount denials (benign)
     r"\[resolver\] failed to query external DNS",  # docker DNS probe timeouts to 1.1.1.1
     r"Fontconfig error",                              # containers w/o font cache, cosmetic
+    r"jq: error \(at <stdin>:0\): Cannot iterate over null",  # lidarr-hunter script when 0 cutoff albums
     r"Error NTP client|Failed to receive data from NTP",  # pihole LXC cannot set time, host NTP is handled elsewhere
 ]
 ERR = '{service_name=~".+", service_name!~"loki|grafana|promtail"} |~ "(?i)\\\\b(error|exception|fatal)\\\\b"' + "".join(' !~ `%s`' % n for n in NOISE)
