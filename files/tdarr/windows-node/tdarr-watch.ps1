@@ -6,6 +6,8 @@ $llmDir = 'C:\llama-swap'
 $log = 'C:\logs\tdarr-watch.log'
 function Log($m){ "$(Get-Date -Format s) $m" | Add-Content $log }
 function LlmUp { [bool](Get-Process -Name llama-swap -ErrorAction SilentlyContinue) }
+function StubProcs { Get-CimInstance Win32_Process -Filter "Name='powershell.exe'" | Where-Object { $_.CommandLine -like '*llama-stub503*' } }
+function StubUp { [bool](StubProcs) }
 function NodeUp { [bool](Get-Process -Name Tdarr_Node -ErrorAction SilentlyContinue) }
 $wasRacing = $false
 Log 'watcher started'
@@ -19,6 +21,11 @@ while ($true) {
     if (Get-Process -Name $llmProcs -ErrorAction SilentlyContinue) {
       Log 'iRacing running: stopping llama-swap'
       Get-Process -Name $llmProcs -ErrorAction SilentlyContinue | Stop-Process -Force
+      Start-Sleep 2
+    }
+    if ((-not (StubUp)) -and (-not (LlmUp)) -and (Test-Path "$llmDir\llama-stub503.ps1")) {
+      Log 'starting 503 stub on :8080'
+      Start-Process -FilePath powershell.exe -ArgumentList '-NoProfile','-ExecutionPolicy','Bypass','-File',"$llmDir\llama-stub503.ps1" -WindowStyle Hidden
     }
   } else {
     if ($wasRacing) { Log 'iRacing closed: waiting 60s'; Start-Sleep 60; if (Get-Process -Name $iracing -ErrorAction SilentlyContinue) { continue } }
@@ -28,6 +35,7 @@ while ($true) {
       Start-Sleep 30
     }
     if ((-not (LlmUp)) -and (Test-Path "$llmDir\llama-swap.exe")) {
+      if (StubUp) { Log 'stopping 503 stub'; StubProcs | ForEach-Object { Stop-Process -Id $_.ProcessId -Force }; Start-Sleep 2 }
       Log 'starting llama-swap'
       Start-Process -FilePath "$llmDir\llama-swap.exe" -ArgumentList '-config',"$llmDir\config.yaml",'-listen','0.0.0.0:8080' -WorkingDirectory $llmDir -WindowStyle Hidden -RedirectStandardOutput "$llmDir\llama-swap.out.log" -RedirectStandardError "$llmDir\llama-swap.err.log"
     }

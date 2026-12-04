@@ -16,3 +16,5 @@ Manual setup (not yet automated; ansible has no Windows inventory). Secrets are 
 ## llama-swap on tb-simrig (RTX 5070)
 
 `tdarr-watch.ps1` also manages llama-swap (`C:\llama-swap`, listens on :8080): killed (with llama-server) while iRacing runs, started 60s after it closes and at boot. Config source: `llama-swap-config.yaml` (copy to `C:\llama-swap\config.yaml`). Models (not in repo) live in `C:\llama-swap\models`: gemma-4-12b-it-qat-q4_0 + mmproj, Qwen3.8-9B-Q5_K_M. Hermes aux slots title_generation, memory_query_rewrite, mcp, vision use it, with fallback to CB-GAMING qwen38 then Haiku.
+
+While iRacing is open the watcher runs `llama-stub503.ps1` on :8080 (copy to `C:\llama-swap\`). Windows Firewall drops SYNs to closed ports, so without it clients wait out their full timeout; the stub returns an instant 503 and Hermes falls back to the 3090/Haiku.
