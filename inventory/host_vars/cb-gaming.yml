@@ -18,3 +18,4 @@ windows_baseline_user_controlled_services:
   - ApolloService
   - InputLeap
 windows_baseline_autologon_user: christian
+windows_baseline_update_password: on_create

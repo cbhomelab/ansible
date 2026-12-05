@@ -151,3 +151,9 @@ windows_baseline_vlan_extra_metric: 500
 windows_baseline_vlan_adapters: []   # [{name: MGMT, id: 2, mac: "00155D001100"}, ...]  (mac pins the vNIC for Kea reservations)
 windows_baseline_user_controlled_services: []
 windows_baseline_autologon_user: ''
+# win_user update_password mode for Bitwarden-managed accounts: 'always' (enforce
+# the Bitwarden value every run) or 'on_create'. WARNING: 'always' on an account
+# whose real password differs is an admin reset - it destroys the user's DPAPI
+# keys, signing them out of Steam/Discord/browsers/Mattermost. Use 'on_create'
+# on interactively-used machines.
+windows_baseline_update_password: always

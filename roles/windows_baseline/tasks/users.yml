@@ -28,7 +28,7 @@
     name: "{{ item }}"
     fullname: "{{ windows_baseline_user_catalog[item].fullname | default(item) }}"
     password: "{{ windows_baseline_pw[item] }}"
-    update_password: always
+    update_password: "{{ windows_baseline_update_password }}"
     password_never_expires: true
     user_cannot_change_password: false
     state: present
