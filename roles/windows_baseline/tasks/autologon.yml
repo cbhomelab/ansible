@@ -1,0 +1,31 @@
+---
+# Auto-login for a single local user (opt-in: windows_baseline_autologon_user).
+# Password comes from the same Bitwarden item users.yml enforces; stored in
+# Winlogon\DefaultPassword (plaintext, readable by local admins).
+- name: Autologon - require a resolved password
+  ansible.builtin.assert:
+    that: (windows_baseline_pw | default({})).get(windows_baseline_autologon_user, '') | length > 0
+    fail_msg: "No Bitwarden password resolved for {{ windows_baseline_autologon_user }}"
+  no_log: true
+
+- name: Autologon - allow password sign-in (disable passwordless-only mode)
+  ansible.windows.win_regedit:
+    path: HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\PasswordLess\Device
+    name: DevicePasswordLessBuildVersion
+    data: 0
+    type: dword
+
+- name: Autologon - Winlogon values
+  ansible.windows.win_regedit:
+    path: HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon
+    name: "{{ item.name }}"
+    data: "{{ item.data }}"
+    type: string
+  loop:
+    - { name: AutoAdminLogon, data: "1" }
+    - { name: DefaultUserName, data: "{{ windows_baseline_autologon_user }}" }
+    - { name: DefaultDomainName, data: "{{ ansible_hostname | default('.') }}" }
+    - { name: DefaultPassword, data: "{{ windows_baseline_pw[windows_baseline_autologon_user] }}" }
+  loop_control:
+    label: "{{ item.name }}"
+  no_log: true

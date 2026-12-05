@@ -17,3 +17,4 @@ windows_baseline_winget_packages:
 windows_baseline_user_controlled_services:
   - ApolloService
   - InputLeap
+windows_baseline_autologon_user: christian

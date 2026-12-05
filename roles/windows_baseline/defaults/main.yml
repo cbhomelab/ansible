@@ -150,3 +150,4 @@ windows_baseline_vlan_physical_adapter: "Ethernet"
 windows_baseline_vlan_extra_metric: 500
 windows_baseline_vlan_adapters: []   # [{name: MGMT, id: 2, mac: "00155D001100"}, ...]  (mac pins the vNIC for Kea reservations)
 windows_baseline_user_controlled_services: []
+windows_baseline_autologon_user: ''

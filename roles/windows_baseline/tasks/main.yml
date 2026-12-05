@@ -11,6 +11,11 @@
   ansible.builtin.import_tasks: users.yml
   tags: [users]
 
+- name: Autologon
+  ansible.builtin.import_tasks: autologon.yml
+  when: windows_baseline_autologon_user | length > 0
+  tags: [users, autologon]
+
 - name: Power and time settings
   ansible.builtin.import_tasks: system.yml
   tags: [system]
