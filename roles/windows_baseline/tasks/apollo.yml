@@ -45,7 +45,7 @@
     $j = Get-Content -Raw -Encoding UTF8 $p | ConvertFrom-Json
     $a = @($j.apps) | Where-Object { $_.name -eq 'MoonDeckStream' }
     $cmd = '"' + $exe + '"'
-    if ($a -and $a.cmd -eq $cmd -and -not $a.'auto-detach' -and -not $a.'wait-all') { return }
+    if ($a -and $a.cmd -eq $cmd -and -not $a.'auto-detach' -and -not $a.'wait-all' -and $a.'virtual-display') { return }
     if (-not $a) {
       $a = [pscustomobject]@{ name = 'MoonDeckStream'; uuid = [guid]::NewGuid().ToString().ToUpper() }
       $j.apps = @($j.apps) + $a
@@ -55,6 +55,8 @@
     $a | Add-Member -Force NoteProperty 'auto-detach' $false
     $a | Add-Member -Force NoteProperty 'wait-all' $false
     $a | Add-Member -Force NoteProperty 'exit-timeout' 5
+    # Headless: Apollo creates a virtual display at the client's resolution.
+    $a | Add-Member -Force NoteProperty 'virtual-display' $true
     [IO.File]::WriteAllText($p, ($j | ConvertTo-Json -Depth 10), (New-Object Text.UTF8Encoding $false))
     'CHANGED'
   register: apollo_moondeck_app
