@@ -16,7 +16,7 @@ windows_baseline_apollo_settings:
   av1_mode: 1
   fallback_mode: 1920x1080x80
 windows_baseline_apollo_client_modes:
-  - {name: 'Steam Deck', display_mode: '2560x1440x80'}
+  - {name: 'Steam Deck', display_mode: '1920x1080x80'}
 # Extra per-host packages.
 windows_baseline_winget_packages:
   - Anthropic.Claude

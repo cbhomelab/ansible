@@ -14,7 +14,7 @@
          'undo': 'powershell.exe -NoProfile -ExecutionPolicy Bypass -File "' ~ windows_baseline_apollo_hooks_script ~ '" -Action End -Scope Services',
          'elevated': true}
       ] | to_json(ensure_ascii=False) }}
-    encoding: utf-8
+    encoding: ascii
   register: apollo_prep_cmd
   when: windows_baseline_apollo_hooks_enabled | bool
 
@@ -23,7 +23,7 @@
     path: "{{ windows_baseline_apollo_conf }}"
     regexp: '^{{ item.key }}\s*='
     line: "{{ item.key }} = {{ item.value }}"
-    encoding: utf-8
+    encoding: ascii
   loop: "{{ windows_baseline_apollo_settings | dict2items }}"
   register: apollo_settings
   when: windows_baseline_apollo_hooks_enabled | bool
