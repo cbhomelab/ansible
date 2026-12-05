@@ -136,6 +136,7 @@ windows_baseline_apollo_hooks_script: 'D:\Users\christian\Documents\Repos\Mode S
 windows_baseline_apollo_apps_json: 'C:\Program Files\Apollo\config\apps.json'
 # Add the "MoonDeckStream" app MoonDeck (Steam Deck) requires.
 windows_baseline_apollo_moondeck_app: false
+windows_baseline_moondeck_stream_exe: 'D:\Users\christian\AppData\Local\Programs\MoonDeckBuddy\bin\MoonDeckStream.exe'
 
 # --- VLAN trunk (Hyper-V external vSwitch + tagged host vNICs) ------------
 # The Realtek NIC driver only supports ONE tag for the whole NIC, so extra

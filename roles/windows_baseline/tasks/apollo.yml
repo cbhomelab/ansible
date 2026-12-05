@@ -34,19 +34,27 @@
     - not apollo_stream_flag.stat.exists
 
 # MoonDeck (Steam Deck plugin) launches streams through an app literally named
-# "MoonDeckStream"; it only needs to exist (MoonDeck Buddy starts the game).
-# Merge-only so apps added via the Apollo web UI are preserved.
+# "MoonDeckStream" whose cmd is MoonDeckStream.exe (ships with MoonDeck Buddy):
+# it stays running for the stream's lifetime; with an empty cmd Apollo drops the
+# session right after connect and MoonDeck hangs at "Starting MoonDeckStream".
+# Upsert-only so apps added via the Apollo web UI are preserved.
 - name: Ensure Apollo has the MoonDeckStream app (for MoonDeck)
   ansible.windows.win_shell: |
     $p = '{{ windows_baseline_apollo_apps_json }}'
+    $exe = '{{ windows_baseline_moondeck_stream_exe }}'
     $j = Get-Content -Raw -Encoding UTF8 $p | ConvertFrom-Json
-    if ($j.apps | Where-Object { $_.name -eq 'MoonDeckStream' }) { return }
-    $app = [pscustomobject]@{
-      name = 'MoonDeckStream'; cmd = ''; 'image-path' = 'steam.png'
-      'auto-detach' = $true; 'wait-all' = $true; 'exit-timeout' = 5
-      uuid = [guid]::NewGuid().ToString().ToUpper()
+    $a = @($j.apps) | Where-Object { $_.name -eq 'MoonDeckStream' }
+    $cmd = '"' + $exe + '"'
+    if ($a -and $a.cmd -eq $cmd -and -not $a.'auto-detach' -and -not $a.'wait-all') { return }
+    if (-not $a) {
+      $a = [pscustomobject]@{ name = 'MoonDeckStream'; uuid = [guid]::NewGuid().ToString().ToUpper() }
+      $j.apps = @($j.apps) + $a
     }
-    $j.apps = @($j.apps) + $app
+    $a | Add-Member -Force NoteProperty cmd $cmd
+    $a | Add-Member -Force NoteProperty 'image-path' 'steam.png'
+    $a | Add-Member -Force NoteProperty 'auto-detach' $false
+    $a | Add-Member -Force NoteProperty 'wait-all' $false
+    $a | Add-Member -Force NoteProperty 'exit-timeout' 5
     [IO.File]::WriteAllText($p, ($j | ConvertTo-Json -Depth 10), (New-Object Text.UTF8Encoding $false))
     'CHANGED'
   register: apollo_moondeck_app
