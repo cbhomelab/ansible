@@ -133,6 +133,15 @@ windows_baseline_admins: []
 windows_baseline_apollo_hooks_enabled: false
 windows_baseline_apollo_conf: 'C:\Program Files\Apollo\config\sunshine.conf'
 windows_baseline_apollo_hooks_script: 'D:\Users\christian\Documents\Repos\Mode Switch Powershell Scripts\Apollo Hooks\StreamHooks.ps1'
+# Streaming/display options written to sunshine.conf (key: value). Empty = unmanaged.
+# double_refreshrate must stay disabled for 80Hz: when enabled the virtual display
+# is created at 2x (160Hz), the requested 80Hz mode doesn't exist, Windows returns
+# 1610 and Apollo rolls the monitor isolation back.
+windows_baseline_apollo_settings: {}
+# Per-client display_mode override in sunshine_state.json, e.g.
+# {name: 'Steam Deck', display_mode: '1920x1080x80'}. Empty = unmanaged.
+windows_baseline_apollo_client_modes: []
+windows_baseline_apollo_state_json: 'C:\Program Files\Apollo\config\sunshine_state.json'
 windows_baseline_apollo_apps_json: 'C:\Program Files\Apollo\config\apps.json'
 # Add the "MoonDeckStream" app MoonDeck (Steam Deck) requires.
 windows_baseline_apollo_moondeck_app: false

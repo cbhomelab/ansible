@@ -18,6 +18,39 @@
   register: apollo_prep_cmd
   when: windows_baseline_apollo_hooks_enabled | bool
 
+- name: Set Apollo streaming/display options in sunshine.conf
+  community.windows.win_lineinfile:
+    path: "{{ windows_baseline_apollo_conf }}"
+    regexp: '^{{ item.key }}\s*='
+    line: "{{ item.key }} = {{ item.value }}"
+    encoding: utf-8
+  loop: "{{ windows_baseline_apollo_settings | dict2items }}"
+  register: apollo_settings
+  when: windows_baseline_apollo_hooks_enabled | bool
+
+# Upsert the per-client display mode; only edits while no stream is active
+# (Apollo rewrites this file when clients pair/connect).
+- name: Set per-client Apollo display_mode overrides
+  ansible.windows.win_shell: |
+    $p = '{{ windows_baseline_apollo_state_json }}'
+    if (Test-Path 'C:\ProgramData\ModeSwitch\stream-active.flag') { return }
+    $t = Get-Content -Raw -Encoding UTF8 $p
+    $j = $t | ConvertFrom-Json
+    $changed = $false
+    $want = '{{ item.display_mode }}'
+    foreach ($d in @($j.root.named_devices)) {
+      if ($d.name -eq '{{ item.name }}' -and $d.display_mode -ne $want) { $d.display_mode = $want; $changed = $true }
+    }
+    if ($changed) {
+      [IO.File]::WriteAllText($p, ($j | ConvertTo-Json -Depth 20), (New-Object Text.UTF8Encoding $false))
+      'CHANGED'
+    }
+  loop: "{{ windows_baseline_apollo_client_modes }}"
+  register: apollo_client_modes
+  changed_when: "'CHANGED' in apollo_client_modes.stdout"
+  when: windows_baseline_apollo_hooks_enabled | bool
+  check_mode: false
+
 - name: Check whether a stream is active before restarting Apollo
   ansible.windows.win_stat:
     path: 'C:\ProgramData\ModeSwitch\stream-active.flag'
@@ -30,7 +63,7 @@
     state: restarted
   when:
     - windows_baseline_apollo_hooks_enabled | bool
-    - apollo_prep_cmd is changed
+    - apollo_prep_cmd is changed or apollo_settings is changed or apollo_client_modes is changed
     - not apollo_stream_flag.stat.exists
 
 # MoonDeck (Steam Deck plugin) launches streams through an app literally named

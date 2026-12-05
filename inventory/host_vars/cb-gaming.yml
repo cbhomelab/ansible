@@ -11,6 +11,12 @@ windows_baseline_vlan_adapters:
 windows_baseline_users: []
 windows_baseline_apollo_hooks_enabled: true
 windows_baseline_apollo_moondeck_app: true
+windows_baseline_apollo_settings:
+  double_refreshrate: disabled
+  av1_mode: 1
+  fallback_mode: 1920x1080x80
+windows_baseline_apollo_client_modes:
+  - {name: 'Steam Deck', display_mode: '1920x1080x80'}
 # Extra per-host packages.
 windows_baseline_winget_packages:
   - Anthropic.Claude
