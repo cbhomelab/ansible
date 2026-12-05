@@ -55,7 +55,7 @@
     $a | Add-Member -Force NoteProperty 'auto-detach' $false
     $a | Add-Member -Force NoteProperty 'wait-all' $false
     $a | Add-Member -Force NoteProperty 'exit-timeout' 5
-    # Headless: Apollo creates a virtual display at the client's resolution.
+    # Headless: Apollo creates a virtual display at the client resolution.
     $a | Add-Member -Force NoteProperty 'virtual-display' $true
     [IO.File]::WriteAllText($p, ($j | ConvertTo-Json -Depth 10), (New-Object Text.UTF8Encoding $false))
     'CHANGED'
