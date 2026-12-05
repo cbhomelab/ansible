@@ -10,6 +10,7 @@ windows_baseline_vlan_adapters:
 # Accounts: christian only (global admin, nothing else needed here).
 windows_baseline_users: []
 windows_baseline_apollo_hooks_enabled: true
+windows_baseline_apollo_moondeck_app: true
 # Extra per-host packages.
 windows_baseline_winget_packages:
   - Anthropic.Claude

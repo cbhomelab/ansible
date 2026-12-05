@@ -32,3 +32,24 @@
     - windows_baseline_apollo_hooks_enabled | bool
     - apollo_prep_cmd is changed
     - not apollo_stream_flag.stat.exists
+
+# MoonDeck (Steam Deck plugin) launches streams through an app literally named
+# "MoonDeckStream"; it only needs to exist (MoonDeck Buddy starts the game).
+# Merge-only so apps added via the Apollo web UI are preserved.
+- name: Ensure Apollo has the MoonDeckStream app (for MoonDeck)
+  ansible.windows.win_shell: |
+    $p = '{{ windows_baseline_apollo_apps_json }}'
+    $j = Get-Content -Raw -Encoding UTF8 $p | ConvertFrom-Json
+    if ($j.apps | Where-Object { $_.name -eq 'MoonDeckStream' }) { return }
+    $app = [pscustomobject]@{
+      name = 'MoonDeckStream'; cmd = ''; 'image-path' = 'steam.png'
+      'auto-detach' = $true; 'wait-all' = $true; 'exit-timeout' = 5
+      uuid = [guid]::NewGuid().ToString().ToUpper()
+    }
+    $j.apps = @($j.apps) + $app
+    [IO.File]::WriteAllText($p, ($j | ConvertTo-Json -Depth 10), (New-Object Text.UTF8Encoding $false))
+    'CHANGED'
+  register: apollo_moondeck_app
+  changed_when: "'CHANGED' in apollo_moondeck_app.stdout"
+  when: windows_baseline_apollo_moondeck_app | bool
+  check_mode: false
